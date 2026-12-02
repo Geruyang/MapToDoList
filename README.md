@@ -6,22 +6,22 @@
 
 仓库地址：[Geruyang/MapToDoList](https://github.com/Geruyang/MapToDoList)。官网入口：[Waypoint 支持网站](https://geruyang.github.io/MapToDoList/)。
 
-本仓库保存 App 全部源码、Xcode 工程、单元/集成和 UI 测试、配置、开发与发行文档、精选发布截图，以及 `distribution/` 下的现有 Build 2/3/4 发行文件。最新候选是 **1.0.0 Build 4**，Build 2/3 保留作历史产物，不作为当前推荐构建。
+本仓库保存 App 全部源码、Xcode 工程、单元/集成和 UI 测试、配置、开发与发行文档、精选发布截图，以及 `distribution/` 下的现有 Build 2/3/4 发行文件。当前源码版本为 **1.0.2（构建 6）**。
 
-发行 IPA、完整 `.xcarchive` 压缩包、导出配置和 SHA-256 清单见 [distribution/README.md](distribution/README.md)。当前 48 个产品输入与 Build 4 冻结清单一致；上传过程没有重新构建 App。完整测试覆盖及未执行项仍以各候选报告为准。
+历史发行 IPA、归档、导出配置和 SHA-256 清单见 [distribution/README.md](distribution/README.md)。
 
 GitHub 快照不包含原始 `.xcresult`、设备测试录屏、未筛选的诊断截屏、DerivedData、编译中间文件或秘密凭据。完整源码不依赖这些历史大文件来编译。`website/` 是支持站点源码，与 App 运行后端无关。
 
 ## 打开与运行
 
-用 Xcode 26.6 打开 `MapToDo.xcodeproj`，选择 `MapToDo` scheme 和 iPhone 模拟器运行。工程由 `project.yml` 生成；修改工程结构后执行 `xcodegen generate`。首次真实启动是空数据；API Key 不随项目提供。
+用 Xcode 27.2 打开 `MapToDo.xcodeproj`，选择 `MapToDo` scheme 和 iPhone 模拟器运行。GitHub Actions 提供 iOS 27.2 SDK 构建和模拟器测试，可从 Actions 手动触发。工程由 `project.yml` 生成；修改工程结构后执行 `xcodegen generate`。首次真实启动是空数据；API Key 不随项目提供。
 
 ```sh
 xcodegen generate
 python3 scripts/memory_guard.py -- xcodebuild -project MapToDo.xcodeproj -scheme MapToDo -destination 'generic/platform=iOS Simulator' -jobs 1 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
 ```
 
-仅 Debug 可用的演示启动参数：`--uitesting --reset-data --seed-demo --demo-access`。使用独立数据文件、明确演示横幅；Release 不包含此权益绕过。正常开发与发行不能把演示模式当真实订阅。
+仅 Debug 可用的演示启动参数：`--uitesting --reset-data --seed-demo --demo-access`。使用独立数据文件、明确演示横幅；Release 不包含此权益绕过。正式版的功能均可直接使用。
 
 ## 功能
 
@@ -39,7 +39,7 @@ python3 scripts/memory_guard.py -- xcodebuild -project MapToDo.xcodeproj -scheme
 2. App Store Connect 下载价格应为免费，免费版不关联订阅审核商品；历史订阅销售状态需在后台核验。
 3. 历史 StoreKit 代码仅在 Debug 中保留供回归测试，Release 不包含购买逻辑。
 4. 各 AI 厂商 API 按其账户额度另行收费，App 免费不代表第三方 API 免费。
-5. 填写真实开发者联系信息、支持URL、公开隐私政策URL及App Store隐私问卷，校核各发行地区服务可用性。本地保留的最新审核回执为 2026-10-12 02:48（America/Los_Angeles）：1.0.0 Build 4、年度订阅和订阅群组三项已提交，等待审核；保留手动发布。该回执不证明其后已通过或上线。
+5. 填写真实开发者联系信息、支持URL、公开隐私政策URL及App Store隐私问卷，校核各发行地区服务可用性。[免费版发行记录](docs/release/FREE-RELEASE-STATUS.md)收录签名验证、订阅下架及审核回执。
 
 ## 架构与协作
 

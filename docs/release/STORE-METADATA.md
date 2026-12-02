@@ -1,4 +1,4 @@
-# Store metadata — 1.0.1
+# Store metadata — 1.0.2
 
 Updated for free release 2026-12-01. Updated local drafts for pending-pin confirmation and dual-country OpenAI availability; not yet synchronized to saved ASC fields. Copy-ready drafts; this document does not save fields or submit the app. Existing saved fields are recorded in EXTERNAL-CONFIGURATION.md. First release offers GLM/Qwen/DeepSeek without the OpenAI country gate, plus OpenAI only after successful dual-country verification; all services still depend on provider availability. Confirm the exact submitted candidate before using the review instructions.
 
@@ -65,7 +65,7 @@ Support: https://geruyang.github.io/MapToDoList/
 ### What's New
 
 ```text
-Waypoint is now free to use. Create, edit, complete tasks and plan your itinerary without a subscription or trial. Optional AI still uses your own API key and may incur third-party provider charges. Previous subscribers can manage or cancel their subscription from Settings > Free access.
+Updated for iOS 27. The launch screen now matches the app’s light and dark appearance. Waypoint remains free, and optional AI planning uses your own API key.
 ```
 
 ## zh-Hans
@@ -129,7 +129,7 @@ AI 由你选择
 ### What's New
 
 ```text
-行迹现已完全免费：创建、编辑、完成事项和行程规划均无需订阅或试用。可选 AI 规划继续使用你自己的 API 密钥，第三方服务商可能另行收费。历史订阅用户可前往设置中的“免费使用说明”管理或取消 Apple 订阅。
+适配 iOS 27，启动画面随系统浅色和深色模式切换，与应用界面保持一致。行迹仍可免费使用，可选 AI 规划使用你自己的 API 密钥。
 ```
 
 ## Review Notes — English (recommended for the shared review field)
@@ -195,4 +195,4 @@ Use this narrative order for supported iPhone captures. The free release has no 
 - Copyright: 2026 Ge Ruyang
 - Terms page and Apple standard EULA are included in each description.
 
-Validation: Python len() and len(UTF-8 encoding) assertions passed for every field above. What’s New describes the free 1.0.1 update. Review-note drafts are alternatives for the single review field. See FREE-RELEASE-STATUS.md for build and submission evidence.
+Validation: Python len() and len(UTF-8 encoding) assertions passed for every field above. What’s New describes the iOS 27 update. Review-note drafts are alternatives for the single review field. See FREE-RELEASE-STATUS.md for build and submission evidence.
