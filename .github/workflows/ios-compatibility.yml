@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [unit, ui-0, ui-1, ui-2, ui-3, notifications]
+        suite: [unit, ui-0, ui-1, ui-2, ui-3, notifications, map-live]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -60,10 +60,20 @@ jobs:
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
           if [[ "$SUITE" == unit ]]; then
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
-              -only-testing:MapToDoTests \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
+              -maximum-test-execution-time-allowance 240 -only-testing:MapToDoTests \
               -skip-testing:MapToDoTests/DeviceIntegrationTests \
               -skip-testing:MapToDoTests/ReminderDeviceDeliveryTests \
               -skip-testing:MapToDoTests/SandboxSubscriptionDiagnosticsTests
+          elif [[ "$SUITE" == map-live ]]; then
+            # The fixtures are public Shanghai locations. Give the simulator the
+            # same region as the test, while MapKit still supplies every result.
+            xcrun simctl location "$SIMULATOR_ID" set 31.2304,121.4737
+            xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/map-live.xcresult" \
+              -only-testing:MapToDoUITests/WaypointUITests/testLiveMapSearchSelectsResult \
+              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection \
+              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicParkMarkedPlaceSelection \
+              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicOfficeLandmarkSelection
           elif [[ "$SUITE" == notifications ]]; then
             # Denial must start on a fresh simulator. Reauthorization uses that grant state.
             for name in testNotificationDenialKeepsAppUsable \
@@ -85,7 +95,8 @@ jobs:
                       "testAuthorizePreviouslyApprovedNotificationSettings",
                       "testNormalAppNotificationSettingsDiagnosticWithoutResetOrDemoAccess"}
           assert isolated.issubset(names)
-          print(*[name for name in names if name not in isolated][int(sys.argv[1])::4], sep="\n")
+          general = [name for name in names if name not in isolated and not name.startswith("testLive")]
+          print(*general[int(sys.argv[1])::4], sep="\n")
           PYTHON
             )
             test -n "$names"
