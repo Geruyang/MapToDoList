@@ -74,10 +74,7 @@ jobs:
           else
             # Shard all remaining test methods without maintaining a second test list.
             # The notification tests above share one simulator and run in explicit order.
-            tests=()
-            while IFS= read -r name; do
-              tests+=("-only-testing:MapToDoUITests/WaypointUITests/$name")
-            done < <(python3 - "${SUITE#ui-}" <<'PYTHON'
+            names=$(python3 - "${SUITE#ui-}" <<'PYTHON'
           import re
           import sys
           from pathlib import Path
@@ -90,7 +87,11 @@ jobs:
           print(*[name for name in names if name not in isolated][int(sys.argv[1])::4], sep="\n")
           PYTHON
             )
-            test "${#tests[@]}" -gt 0
+            test -n "$names"
+            tests=()
+            while IFS= read -r name; do
+              tests+=("-only-testing:MapToDoUITests/WaypointUITests/$name")
+            done <<< "$names"
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE.xcresult" "${tests[@]}"
           fi
       - name: Summarize results
