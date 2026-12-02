@@ -2,7 +2,7 @@ name: iOS 27 compatibility
 
 on:
   push:
-    branches: [codex/ios27-release]
+    branches: [main, codex/ios27-release]
   workflow_dispatch:
 
 permissions:
