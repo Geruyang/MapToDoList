@@ -1,4 +1,4 @@
-name: iOS 26.5 ARM MapKit park diagnostic
+name: iOS 27.2 MapKit park diagnostic
 
 on:
   push:
@@ -9,19 +9,19 @@ permissions:
 
 jobs:
   map-search-probe:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the public park marker on an ARM simulator
         run: |
           test "$(uname -m)" = arm64
-          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
           simulator=$(xcrun simctl create "Waypoint MapKit park" \
             com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
-            com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+            com.apple.CoreSimulator.SimRuntime.iOS-27-2)
           xcrun simctl bootstatus "$simulator" -b
           xcrun simctl location "$simulator" set 31.2304,121.4737
           xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
@@ -35,6 +35,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios26-arm-park-diagnostic-results
+          name: ios27-park-diagnostic-results
           path: ${{ runner.temp }}/park-diagnostic.xcresult
           retention-days: 3
