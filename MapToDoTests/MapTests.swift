@@ -1,8 +1,40 @@
 import XCTest
 import CoreLocation
+import MapKit
 @testable import MapToDo
 
 final class MapTests: XCTestCase {
+    @MainActor
+    func testLiveShanghaiViewportSearchProbe() async {
+        let shanghai = MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 31.233, longitude: 121.474),
+            latitudinalMeters: 4_000,
+            longitudinalMeters: 4_000
+        )
+        for landmark in ["雅居乐国际广场", "人民公园", "中财中心大厦"] {
+            var foundWithViewport = false
+            for useViewport in [false, true] {
+                let request = MKLocalSearch.Request(naturalLanguageQuery: "上海\(landmark)")
+                if useViewport { request.region = shanghai }
+                do {
+                    let response = try await MKLocalSearch(request: request).start()
+                    let found = response.mapItems.contains { item in
+                        let point = item.placemark.coordinate
+                        return (item.name ?? "").contains(landmark)
+                            && (31.0...31.6).contains(point.latitude)
+                            && (120.8...122.0).contains(point.longitude)
+                    }
+                    print("MAPKIT_SEARCH_PROBE \(landmark) viewport=\(useViewport) matched=\(found) results=\(response.mapItems.count)")
+                    if useViewport { foundWithViewport = found }
+                } catch {
+                    let error = error as NSError
+                    print("MAPKIT_SEARCH_PROBE \(landmark) viewport=\(useViewport) error=\(error.domain):\(error.code)")
+                }
+            }
+            XCTAssertTrue(foundWithViewport, "The Shanghai viewport should return \(landmark) in Shanghai.")
+        }
+    }
+
     func testBlankTitleCannotBeSaved() {
         XCTAssertNotNil(TaskEditValidation.error(title: " \n", latitude: 31, longitude: 121, start: Date(), flexible: false, latest: Date(), duration: 30))
     }
