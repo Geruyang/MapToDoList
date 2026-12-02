@@ -64,7 +64,8 @@ jobs:
               -maximum-test-execution-time-allowance 240 -only-testing:MapToDoTests \
               -skip-testing:MapToDoTests/DeviceIntegrationTests \
               -skip-testing:MapToDoTests/ReminderDeviceDeliveryTests \
-              -skip-testing:MapToDoTests/SandboxSubscriptionDiagnosticsTests
+              -skip-testing:MapToDoTests/SandboxSubscriptionDiagnosticsTests \
+              -skip-testing:MapToDoTests/StoreKitLifecycleTests
           elif [[ "$SUITE" == map-live ]]; then
             # The fixtures are public Shanghai locations. Give the simulator the
             # same region as the test, while MapKit still supplies every result.
@@ -124,4 +125,32 @@ jobs:
         with:
           name: simulator-results-${{ matrix.suite }}
           path: ${{ runner.temp }}/*.xcresult
+          retention-days: 3
+
+  legacy-storekit:
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify historical local StoreKit transactions on iOS 26.2
+        run: |
+          # Newer simulator runtimes have stalled initializing this local purchase suite.
+          xcodebuild -version
+          simulator=$(xcrun simctl create "Waypoint StoreKit iOS 26.2" \
+            com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
+            com.apple.CoreSimulator.SimRuntime.iOS-26-2)
+          xcrun simctl bootstatus "$simulator" -b
+          xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
+            -destination "platform=iOS Simulator,id=$simulator" \
+            -jobs 1 -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/legacy-storekit.xcresult" \
+            -only-testing:MapToDoTests/StoreKitLifecycleTests \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: simulator-results-legacy-storekit
+          path: ${{ runner.temp }}/legacy-storekit.xcresult
           retention-days: 3
