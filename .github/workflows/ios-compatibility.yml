@@ -20,17 +20,17 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Confirm SDK and choose iPhone
+      - name: Confirm iOS SDK
         run: |
           xcodebuild -version
           test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
-          simulator=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          print(next(d["udid"] for runtime, group in devices.items()
-                     if runtime.endswith("iOS-27-2") for d in group
-                     if d["name"].startswith("iPhone")))
-          ')
+      - name: Boot a fresh iPhone on iOS 27.2
+        run: |
+          xcrun simctl list runtimes available
+          simulator=$(xcrun simctl create "Waypoint iOS 27.2" \
+            com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
+            com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          xcrun simctl bootstatus "$simulator" -b
           echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
       - name: Build and archive without signing credentials
         if: matrix.suite == 'unit'
@@ -56,7 +56,14 @@ jobs:
         run: |
           common=(-project MapToDo.xcodeproj -scheme MapToDo
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID"
-            -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
+            -jobs 1 -parallel-testing-enabled NO)
+          # Local StoreKit and the system notification prompt need an app identity.
+          # Simulator ad-hoc signing uses the project's entitlements without a private key.
+          if [[ "$SUITE" == unit || "$SUITE" == notifications ]]; then
+            common+=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
+          else
+            common+=(CODE_SIGNING_ALLOWED=NO)
+          fi
           if [[ "$SUITE" == unit ]]; then
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
               -only-testing:MapToDoTests \
@@ -94,6 +101,12 @@ jobs:
             done <<< "$names"
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE.xcresult" "${tests[@]}"
           fi
+      - name: Collect notification permission diagnostics on failure
+        if: failure() && matrix.suite == 'notifications'
+        run: |
+          xcrun simctl spawn "$SIMULATOR_ID" log show --last 15m --style compact \
+            --predicate '(process == "usernotificationsd" OR process == "SpringBoard") AND eventMessage CONTAINS[c] "com.waypoint.maptodo"' |
+            tail -100
       - name: Summarize results
         if: always()
         run: |
