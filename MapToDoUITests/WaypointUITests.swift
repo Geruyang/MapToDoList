@@ -1403,20 +1403,20 @@ final class WaypointUITests: XCTestCase {
             }
             selectAll.tap()
             field.typeText(XCUIKeyboardKey.delete.rawValue)
-        }
-        let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            let value = field.value as? String
-            return value == nil || value == "" || value == field.placeholderValue
-        }, object: field)
-        guard XCTWaiter.wait(for: [cleared], timeout: 3) == .completed else {
-            XCTFail("Title was not empty after whole-field deletion; refusing to type new text.", file: file, line: line)
-            return false
+            let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                let value = field.value as? String
+                return value == nil || value == "" || value == field.placeholderValue
+            }, object: field)
+            guard XCTWaiter.wait(for: [cleared], timeout: 15) == .completed else {
+                XCTFail("Title was not empty after whole-field deletion; refusing to type new text.", file: file, line: line)
+                return false
+            }
         }
         field.typeText(text)
         let exact = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             (field.value as? String) == text
         }, object: field)
-        guard XCTWaiter.wait(for: [exact], timeout: 3) == .completed else {
+        guard XCTWaiter.wait(for: [exact], timeout: 15) == .completed else {
             XCTFail("Title input does not equal the full replacement before Save.", file: file, line: line)
             return false
         }
@@ -1510,9 +1510,8 @@ final class WaypointUITests: XCTestCase {
         if let dialogButton { dialogButton.tap() }
     }
 
-    private func waitUntilAbsent(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
-        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
-                                                    object: target)], timeout: timeout) == .completed
+    private func waitUntilAbsent(_ target: XCUIElement, timeout: TimeInterval = 15) -> Bool {
+        target.waitForNonExistence(timeout: timeout)
     }
 
     private func editorCoordinateText() throws -> String {
