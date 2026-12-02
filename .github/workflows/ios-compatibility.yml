@@ -11,7 +11,11 @@ permissions:
 jobs:
   validate:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, ui-0, ui-1, ui-2, ui-3, notifications]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -29,6 +33,7 @@ jobs:
           ')
           echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
       - name: Build and archive without signing credentials
+        if: matrix.suite == 'unit'
         run: |
           xcodebuild archive -project MapToDo.xcodeproj -scheme MapToDo \
             -configuration Release -destination 'generic/platform=iOS' -jobs 1 \
@@ -39,19 +44,65 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :UILaunchScreen:UIColorName' "$app/Info.plist")" = WaypointCanvas
           tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/Waypoint-unsigned.tar.gz" Waypoint.xcarchive
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.suite == 'unit'
         with:
           name: waypoint-ios27-unsigned
           path: ${{ runner.temp }}/Waypoint-unsigned.tar.gz
           retention-days: 3
           if-no-files-found: error
-      - name: Test iOS 27.2 launch, free access, map and task persistence
+      - name: Run simulator suite
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
-          xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
-            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-            -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-            -only-testing:MapToDoTests \
-            -skip-testing:MapToDoTests/StoreKitLifecycleTests \
-            -only-testing:MapToDoUITests/WaypointUITests/testFirstLaunchShowsNavigationWithoutRequestingNotificationPermission \
-            -only-testing:MapToDoUITests/WaypointUITests/testFreeAccessExplainsProviderFeesAndPreviousSubscriptions \
-            -only-testing:MapToDoUITests/WaypointUITests/testMapPointOpensEditorAndPersistsChosenLocation \
-            -only-testing:MapToDoUITests/WaypointUITests/testFreeCreateEditPersistAndDeleteWithoutDemoAccess
+          common=(-project MapToDo.xcodeproj -scheme MapToDo
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID"
+            -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
+          if [[ "$SUITE" == unit ]]; then
+            xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
+              -only-testing:MapToDoTests \
+              -skip-testing:MapToDoTests/DeviceIntegrationTests \
+              -skip-testing:MapToDoTests/ReminderDeviceDeliveryTests \
+              -skip-testing:MapToDoTests/SandboxSubscriptionDiagnosticsTests
+          elif [[ "$SUITE" == notifications ]]; then
+            # Denial must start on a fresh simulator. Reauthorization uses that grant state.
+            for name in testNotificationDenialKeepsAppUsable \
+                        testAuthorizePreviouslyApprovedNotificationSettings \
+                        testNormalAppNotificationSettingsDiagnosticWithoutResetOrDemoAccess; do
+              xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$name.xcresult" \
+                "-only-testing:MapToDoUITests/WaypointUITests/$name"
+            done
+          else
+            # Shard all remaining test methods without maintaining a second test list.
+            # The notification tests above share one simulator and run in explicit order.
+            tests=()
+            while IFS= read -r name; do
+              tests+=("-only-testing:MapToDoUITests/WaypointUITests/$name")
+            done < <(python3 - "${SUITE#ui-}" <<'PYTHON'
+          import re
+          import sys
+          from pathlib import Path
+          source = Path("MapToDoUITests/WaypointUITests.swift").read_text()
+          names = re.findall(r"^    func (test\w+)\(", source, re.MULTILINE)
+          isolated = {"testNotificationDenialKeepsAppUsable",
+                      "testAuthorizePreviouslyApprovedNotificationSettings",
+                      "testNormalAppNotificationSettingsDiagnosticWithoutResetOrDemoAccess"}
+          assert isolated.issubset(names)
+          print(*[name for name in names if name not in isolated][int(sys.argv[1])::4], sep="\n")
+          PYTHON
+            )
+            test "${#tests[@]}" -gt 0
+            xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE.xcresult" "${tests[@]}"
+          fi
+      - name: Summarize results
+        if: always()
+        run: |
+          find "$RUNNER_TEMP" -maxdepth 1 -name '*.xcresult' -print0 |
+            while IFS= read -r -d '' result; do
+              xcrun xcresulttool get test-results summary --path "$result" || true
+            done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: simulator-results-${{ matrix.suite }}
+          path: ${{ runner.temp }}/*.xcresult
+          retention-days: 3

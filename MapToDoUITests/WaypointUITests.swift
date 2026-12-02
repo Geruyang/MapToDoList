@@ -118,7 +118,7 @@ final class WaypointUITests: XCTestCase {
         XCTAssertEqual(element("task.title").value as? String, createdTitle, "Creation input must be exact before Save.")
         tap("task.save")
         let created = taskElement(createdTitle)
-        XCTAssertTrue(created.waitForExistence(timeout: 10), "Subscribed task creation did not persist.")
+        XCTAssertTrue(created.waitForExistence(timeout: 10), "Free task creation did not persist.")
         created.tap()
         XCTAssertTrue(element("task.title").waitForExistence(timeout: 10))
         XCTAssertFalse(element("task.readonly").exists, "Editing an existing free task is still read-only.")
@@ -140,7 +140,7 @@ final class WaypointUITests: XCTestCase {
         XCTAssertEqual(element("task.title").value as? String, editedTitle)
         XCTAssertFalse(element("task.readonly").exists, "Relaunched task lost free write access.")
         XCTAssertTrue(element("task.save").isEnabled)
-        capture("REAL_SUBSCRIPTION_EDITABLE_AFTER_RELAUNCH")
+        capture("FREE_EDITABLE_AFTER_RELAUNCH")
         tap("task.delete")
         confirmDeletionIfPresented()
         XCTAssertTrue(waitUntilAbsent(taskElement(editedTitle)))
@@ -505,8 +505,8 @@ final class WaypointUITests: XCTestCase {
             field.typeText(XCUIKeyboardKey.delete.rawValue)
         }
         let empty = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard let value = field.value as? String else { return false }
-            return value.isEmpty || value == field.placeholderValue
+            let value = field.value as? String
+            return value == nil || value == "" || value == field.placeholderValue
         }, object: field)
         guard XCTWaiter.wait(for: [empty], timeout: 3) == .completed else {
             XCTFail("Location input did not clear before replacement.")
@@ -1375,7 +1375,7 @@ final class WaypointUITests: XCTestCase {
     }
 
     /// Native whole-field selection avoids assuming that a tap leaves the caret
-    /// at the end of a multiline title. Used only for the real-subscription case.
+    /// at the end of a multiline title. iOS may expose an empty field with no AX value.
     @discardableResult
     private func replaceTaskTitleExactly(_ text: String,
                                          file: StaticString = #filePath, line: UInt = #line) -> Bool {
@@ -1405,8 +1405,8 @@ final class WaypointUITests: XCTestCase {
             field.typeText(XCUIKeyboardKey.delete.rawValue)
         }
         let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard let value = field.value as? String else { return false }
-            return value.isEmpty || value == field.placeholderValue
+            let value = field.value as? String
+            return value == nil || value == "" || value == field.placeholderValue
         }, object: field)
         guard XCTWaiter.wait(for: [cleared], timeout: 3) == .completed else {
             XCTFail("Title was not empty after whole-field deletion; refusing to type new text.", file: file, line: line)
