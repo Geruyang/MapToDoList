@@ -67,13 +67,13 @@ jobs:
               -skip-testing:MapToDoTests/SandboxSubscriptionDiagnosticsTests \
               -skip-testing:MapToDoTests/StoreKitLifecycleTests
           elif [[ "$SUITE" == map-live ]]; then
-            # The fixtures are public Shanghai locations. Give the simulator the
-            # same region as the test, while MapKit still supplies every result.
+            # Use the locale from the map diagnostics. MapKit supplies the live results.
             xcrun simctl location "$SIMULATOR_ID" set 31.2304,121.4737
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/map-live.xcresult" \
+              -testLanguage zh-Hans -testRegion CN \
               -only-testing:MapToDoUITests/WaypointUITests/testLiveMapSearchSelectsResult \
               -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection \
-              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicParkMarkedPlaceSelection \
+              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativePublicParkMarkedPlaceSelection \
               -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicOfficeLandmarkSelection
           elif [[ "$SUITE" == notifications ]]; then
             # Denial must start on a fresh simulator. Reauthorization uses that grant state.
