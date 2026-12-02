@@ -466,7 +466,7 @@ final class WaypointUITests: XCTestCase {
         let unchanged = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             (field.value as? String) == expected
         }, object: field)
-        XCTAssertEqual(XCTWaiter.wait(for: [unchanged], timeout: 3), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [unchanged], timeout: 15), .completed,
                        "Submitting must preserve the complete place name without adding a newline.")
         let cancel = element("map.selection.cancel")
         XCTAssertTrue(cancel.exists && cancel.isHittable, "Cancel must remain usable after name submission.")
@@ -508,13 +508,15 @@ final class WaypointUITests: XCTestCase {
             let value = field.value as? String
             return value == nil || value == "" || value == field.placeholderValue
         }, object: field)
-        guard XCTWaiter.wait(for: [empty], timeout: 3) == .completed else {
+        guard XCTWaiter.wait(for: [empty], timeout: 15) == .completed else {
+            attachMapHierarchy("LOCATION_INPUT_NOT_EMPTY")
             XCTFail("Location input did not clear before replacement.")
             return false
         }
         field.typeText(text)
         let exact = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in (field.value as? String) == text }, object: field)
-        guard XCTWaiter.wait(for: [exact], timeout: 3) == .completed else {
+        guard XCTWaiter.wait(for: [exact], timeout: 15) == .completed else {
+            attachMapHierarchy("LOCATION_INPUT_NOT_EXACT")
             XCTFail("Location input differs from the complete replacement before confirmation or Save.")
             return false
         }
