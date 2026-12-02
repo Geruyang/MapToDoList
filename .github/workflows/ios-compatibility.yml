@@ -73,7 +73,7 @@ jobs:
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/map-live.xcresult" \
               -only-testing:MapToDoUITests/WaypointUITests/testLiveMapSearchSelectsResult \
               -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection \
-              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicParkMarkedPlaceSelection \
+              -only-testing:MapToDoUITests/WaypointUITests/testLiveNativePublicParkMarkedPlaceSelection \
               -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicOfficeLandmarkSelection
           elif [[ "$SUITE" == notifications ]]; then
             # Denial must start on a fresh simulator. Reauthorization uses that grant state.
