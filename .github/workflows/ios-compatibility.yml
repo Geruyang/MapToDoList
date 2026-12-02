@@ -145,7 +145,7 @@ jobs:
 
   legacy-storekit:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
@@ -154,22 +154,41 @@ jobs:
         run: |
           # Newer simulator runtimes have stalled initializing this local purchase suite.
           xcodebuild -version
-          simulator=$(xcrun simctl create "Waypoint StoreKit iOS 26.2" \
-            com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
-            com.apple.CoreSimulator.SimRuntime.iOS-26-2)
-          xcrun simctl bootstatus "$simulator" -b
-          xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
-            -destination "platform=iOS Simulator,id=$simulator" \
-            -jobs 1 -parallel-testing-enabled NO \
-            -resultBundlePath "$RUNNER_TEMP/legacy-storekit.xcresult" \
-            -only-testing:MapToDoTests/StoreKitLifecycleTests \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          common=(-project MapToDo.xcodeproj -scheme MapToDo
+            -derivedDataPath "$RUNNER_TEMP/legacy-storekit-build"
+            -jobs 1 -parallel-testing-enabled NO
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
+          create_simulator() {
+            xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
+              com.apple.CoreSimulator.SimRuntime.iOS-26-2
+          }
+          suite=MapToDoTests/StoreKitLifecycleTests
+          decline_retry="$suite/testDeclinedAskToBuyCanExplicitlyRetryWithoutGrantingAccess"
+
+          # Isolate the decline-and-retry case from the other tests' StoreKit processes.
+          retry_simulator=$(create_simulator "Waypoint StoreKit decline and retry")
+          retry_destination="platform=iOS Simulator,id=$retry_simulator"
+          xcrun simctl bootstatus "$retry_simulator" -b
+          xcodebuild build-for-testing "${common[@]}" -destination "$retry_destination"
+          xcodebuild test-without-building "${common[@]}" -destination "$retry_destination" \
+            -resultBundlePath "$RUNNER_TEMP/legacy-storekit-retry.xcresult" "-only-testing:$decline_retry"
+          xcrun simctl shutdown "$retry_simulator" || true
+
+          suite_simulator=$(create_simulator "Waypoint StoreKit lifecycle")
+          xcrun simctl bootstatus "$suite_simulator" -b
+          xcodebuild test-without-building "${common[@]}" \
+            -destination "platform=iOS Simulator,id=$suite_simulator" \
+            -resultBundlePath "$RUNNER_TEMP/legacy-storekit-lifecycle.xcresult" \
+            "-only-testing:$suite" "-skip-testing:$decline_retry"
+
           set -o pipefail
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit.xcresult" |
-            tee /dev/stderr | jq -e '.skippedTests == 0' >/dev/null
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit-retry.xcresult" |
+            tee /dev/stderr | jq -e '.passedTests == 1 and .failedTests == 0 and .skippedTests == 0' >/dev/null
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit-lifecycle.xcresult" |
+            tee /dev/stderr | jq -e '.passedTests == 5 and .failedTests == 0 and .skippedTests == 0' >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: simulator-results-legacy-storekit
-          path: ${{ runner.temp }}/legacy-storekit.xcresult
+          path: ${{ runner.temp }}/legacy-storekit-*.xcresult
           retention-days: 3
