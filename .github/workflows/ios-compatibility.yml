@@ -107,7 +107,19 @@ jobs:
             while IFS= read -r name; do
               tests+=("-only-testing:MapToDoUITests/WaypointUITests/$name")
             done <<< "$names"
-            xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE.xcresult" "${tests[@]}"
+            set -o pipefail
+            run_log="$RUNNER_TEMP/$SUITE.log"
+            if xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE.xcresult" "${tests[@]}" 2>&1 | tee "$run_log"; then
+              exit 0
+            fi
+            if /usr/bin/grep -Fq 'The test runner crashed while preparing to run tests' "$run_log" &&
+               ! /usr/bin/grep -Eq '^Test Case .* started\.$' "$run_log"; then
+              xcrun simctl shutdown "$SIMULATOR_ID" || true
+              xcrun simctl bootstatus "$SIMULATOR_ID" -b
+              xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE-retry.xcresult" "${tests[@]}"
+            else
+              exit 1
+            fi
           fi
       - name: Collect notification permission diagnostics on failure
         if: failure() && matrix.suite == 'notifications'
