@@ -29,7 +29,7 @@ def plist(data):
         data = data[start:]
     return plistlib.loads(data)
 
-def inspect(app, expected_build):
+def inspect(app, expected_build, expected_version):
     info = plistlib.loads((app / 'Info.plist').read_bytes())
     command(['codesign', '--verify', '--deep', '--strict', str(app)])
     _, signature = command(['codesign', '-dv', '--verbose=4', str(app)])
@@ -56,7 +56,7 @@ def inspect(app, expected_build):
         'signatureTeam': ('TeamIdentifier=' + TEAM) in signature,
         'profileTeam': profile.get('TeamIdentifier') == [TEAM],
         'bundle': info.get('CFBundleIdentifier') == BUNDLE,
-        'version': info.get('CFBundleShortVersionString') == '1.0.0',
+        'version': info.get('CFBundleShortVersionString') == expected_version,
         'build': str(info.get('CFBundleVersion')) == str(expected_build),
         'family': info.get('UIDeviceFamily') == [1],
         'getTaskAllowFalse': entitlements.get('get-task-allow') is False,
@@ -83,6 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('artifact', help='Absolute .xcarchive or .ipa path')
     parser.add_argument('--build', default='3')
+    parser.add_argument('--version', default='1.0.0')
     parser.add_argument('--output', required=True, help='Absolute JSON output path')
     args = parser.parse_args()
     artifact, output = Path(args.artifact), Path(args.output)
@@ -94,7 +95,7 @@ def main():
             apps = list((artifact / 'Products' / 'Applications').glob('*.app'))
             if len(apps) != 1:
                 raise ValueError('Archive must contain one application')
-            report.update(inspect(apps[0], args.build))
+            report.update(inspect(apps[0], args.build, args.version))
         elif artifact.suffix == '.ipa' and artifact.is_file():
             report['IPASHA256'] = hashlib.sha256(artifact.read_bytes()).hexdigest()
             with tempfile.TemporaryDirectory(prefix='waypoint-verify-') as directory:
@@ -114,7 +115,7 @@ def main():
                 apps = list((root / 'Payload').glob('*.app'))
                 if len(apps) != 1:
                     raise ValueError('IPA must contain one application')
-                report.update(inspect(apps[0], args.build))
+                report.update(inspect(apps[0], args.build, args.version))
         else:
             raise ValueError('Expected existing .xcarchive directory or .ipa file')
     except Exception as error:

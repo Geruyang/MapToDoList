@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import Combine
 import StoreKit
@@ -508,3 +509,5 @@ final class SubscriptionStore: ObservableObject {
     #endif
 
 }
+
+#endif

@@ -27,18 +27,18 @@ python3 scripts/memory_guard.py -- xcodebuild -project MapToDo.xcodeproj -scheme
 
 - Apple MapKit 搜索、地图选点与待办标记，事项增删改、完成状态和 Apple 地图导航。
 - 提前提醒、声音/静音/时效模式、本地权限控制、最近60条提醒队列。更多事项在下一次打开App时补充排程；系统设置影响最终投递。
-- 日期范围导出纯文本、Markdown、ICS，复制到剪贴板或系统分享；已保存的数据读出不受订阅过期影响。
+- 日期范围导出纯文本、Markdown、ICS，复制到剪贴板或系统分享；所有用户均可免费导出。
 - 固定约会保持时间，灵活事项在时间窗内排程，MapKit ETA与WeatherKit缓冲、冲突与降级解释。单次最多8项，限制路网请求数量；分段规划长行程。
 - 首版支持 GLM / Qwen / DeepSeek / OpenAI 可选规划。密钥放系统钥匙串，模型可选、在线刷新、手动输入。仅主动选中并生成的事项发送云端，备注和坐标不发送。
 - 当前与事项时刻天气，Apple Weather归属，超出预报范围明确不可用。
-- StoreKit2年度订阅，已确认美元年费9.99，符合资格用户7天试用。试用是Apple introductory offer，须经系统购买确认；价格以App Store返回值为准。
+- App 所有功能免费，无订阅、试用或购买门槛。可选 AI 使用自带 API Key，服务商可能另行收费。
 
 ## 必须完成的发行配置
 
 1. 将 Signing Team 与 bundle ID 调整为正式发行身份；启用 WeatherKit 和 Time Sensitive Notifications capability。原生 WeatherKit需要对应App ID服务开通，单纯写entitlement不等于服务已经可用。
-2. App Store Connect创建 `com.waypoint.maptodo.annual` 一年期自动续期产品，已设置美元9.99和1周免费试用（用户已确认价位）；税务、协议与最终销售范围仍须核验。App使用StoreKit返回的本地价格。
-3. Scheme 内 `.storekit` 仅用于本地交易测试。TestFlight/生产使用App Store实际商品；外部购买、sandbox真实账户和服务商Key联调需要各自账户环境。
-4. 各AI厂商API按其账户额度另行收费，年订阅不含用户自带API调用费用。模型官方核验来源见 `MapToDo/Features/AI/MODEL-SOURCES.md`；实时可用性以账户模型列表为准。
+2. App Store Connect 下载价格应为免费，免费版不关联订阅审核商品；历史订阅销售状态需在后台核验。
+3. 历史 StoreKit 代码仅在 Debug 中保留供回归测试，Release 不包含购买逻辑。
+4. 各 AI 厂商 API 按其账户额度另行收费，App 免费不代表第三方 API 免费。
 5. 填写真实开发者联系信息、支持URL、公开隐私政策URL及App Store隐私问卷，校核各发行地区服务可用性。本地保留的最新审核回执为 2026-10-12 02:48（America/Los_Angeles）：1.0.0 Build 4、年度订阅和订阅群组三项已提交，等待审核；保留手动发布。该回执不证明其后已通过或上线。
 
 ## 架构与协作

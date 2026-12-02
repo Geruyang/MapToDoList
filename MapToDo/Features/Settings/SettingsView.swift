@@ -14,7 +14,7 @@ struct SettingsView: View {
                 Section("你的偏好") {
                     NavigationLink { ReminderSettingsView() } label: { Label("提醒与通知", systemImage: "bell") }
                     NavigationLink { AISettingsView() } label: { Label("AI 服务配置", systemImage: "sparkles") }.accessibilityIdentifier("settings.ai")
-                    NavigationLink { SubscriptionView() } label: { Label("订阅与试用", systemImage: "leaf") }.accessibilityIdentifier("settings.subscription")
+                    NavigationLink { SubscriptionView() } label: { Label("Free access", systemImage: "checkmark.seal") }.accessibilityIdentifier("settings.freeAccess")
                 }
                 Section("你的数据") {
                     NavigationLink { ExportView() } label: { Label("导出行程", systemImage: "square.and.arrow.up") }
@@ -27,7 +27,7 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.privacy")
                 }
                 Section {
-                    Text("版本 1.0").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")").font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }.scrollContentBackground(.hidden).background(Theme.canvas).tint(Theme.ink).navigationTitle("设置")
         }

@@ -40,7 +40,6 @@ import MapKit
         WindowGroup {
             rootContent
                 .environmentObject(store)
-                .task { await SubscriptionStore.shared.refresh() }
                 .task(id: store.tasks) {
                     if !notificationIntegrationOwnsSynchronization {
                         await reminders.synchronize(tasks: store.tasks)
@@ -49,7 +48,6 @@ import MapKit
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         Task {
-                            await SubscriptionStore.shared.refresh()
                             if !notificationIntegrationOwnsSynchronization {
                                 await reminders.synchronize(tasks: store.tasks)
                             }

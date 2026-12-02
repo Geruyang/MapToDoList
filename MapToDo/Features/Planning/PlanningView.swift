@@ -7,7 +7,6 @@ struct PlanningView: View {
  @State private var startDate = Calendar.current.startOfDay(for: Date())
  @State private var endDate = Calendar.current.date(byAdding: .day, value: 2, to: Date())!
  @State private var revision = UUID()
- @State private var showSubscription = false
  @State private var work: Task<Void, Never>?
  @State private var mode = TravelMode.driving
  @State private var preview: PlanPreview?
@@ -61,7 +60,6 @@ struct PlanningView: View {
       ForEach(Array(preview.conflicts.enumerated()),id:\.offset) { _,message in Label(message,systemImage:"exclamationmark.triangle").foregroundStyle(.orange) }
       ForEach(Array(preview.notices.enumerated()),id:\.offset) { _,message in Text(message).font(.caption) }
       Button("应用预览中的时间调整") {
-       guard AccessPolicy.canWrite else { showSubscription=true; return }
        guard sourceTasks == store.tasks else { error=String(localized: "事项已变更，请重新生成计划。"); self.preview=nil; return }
        store.replaceSchedule(preview.changes); self.preview=nil
       }.disabled(preview.changes.isEmpty || !preview.conflicts.isEmpty).accessibilityIdentifier("planning.apply")
@@ -70,7 +68,6 @@ struct PlanningView: View {
     }
     if let error { Section { Text(error).foregroundStyle(.red) } }
    }.navigationTitle("规划")
-   .sheet(isPresented:$showSubscription) { SubscriptionView() }
    .confirmationDialog(String(localized: "发送到 \(pendingAIConsent?.selection.provider.rawValue ?? currentAISelection.provider.rawValue)？"),isPresented:$showAIConsent,titleVisibility:.visible,presenting:pendingAIConsent) { consent in
     Button("同意并发送") { generateAI(consent) }.accessibilityIdentifier("planning.ai.confirm")
     Button("查看服务政策") { pendingAIConsent=nil; openURL(consent.selection.provider.privacyPolicy) }.accessibilityIdentifier("planning.ai.policy")
@@ -110,7 +107,6 @@ struct PlanningView: View {
   return store.tasks.filter { !$0.isCompleted && $0.scheduledAt >= Calendar.current.startOfDay(for:startDate) && $0.scheduledAt < end }
  }
  private func generateLocal() {
-  guard AccessPolicy.canWrite else { showSubscription=true; return }
   busy=true; error=nil; preview=nil; sourceTasks=store.tasks
   let token=UUID(); revision=token
   let tasks=planningTasks
@@ -124,7 +120,6 @@ struct PlanningView: View {
   }
  }
  private func prepareAIConsent() {
-  guard AccessPolicy.canWrite else { showSubscription=true; return }
   guard providerName != AIProvider.openAI.rawValue || openAIRegion.isAllowed else {
    selected.removeAll(); normalizeAISelection()
    error=String(localized: "OpenAI is unavailable until both location and network checks confirm a region outside mainland China.")
@@ -139,7 +134,6 @@ struct PlanningView: View {
  }
  private func generateAI(_ consent: AIPlanningConsent) {
   pendingAIConsent=nil
-  guard AccessPolicy.canWrite else { showSubscription=true; return }
   guard consent.allTasks == store.tasks, consent.selected == selected,
         consent.startDate == startDate, consent.endDate == endDate, consent.mode == mode,
         consent.providerName == providerName, consent.model == model,

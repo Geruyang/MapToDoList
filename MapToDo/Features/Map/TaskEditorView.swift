@@ -17,14 +17,12 @@ struct TaskEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var reminders = ReminderService.shared
-    @ObservedObject private var subscription = SubscriptionStore.shared
     @State private var draft: TaskItem
     @State private var error: String?
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
     @State private var selectingLocation = false
     @State private var locationConfirmed: Bool
-    @State private var showingSubscription = false
     @State private var selectingTimeZone = false
     @State private var timeZoneNotice: String?
     @State private var travelMode: TravelMode = .walking
@@ -42,20 +40,12 @@ struct TaskEditorView: View {
         originalID = task?.id
         _locationConfirmed = State(initialValue: confirmed)
     }
-    private var canEdit: Bool { AccessPolicy.isDemo || subscription.hasAccess }
+    private var canEdit: Bool { AccessPolicy.canWrite }
     private var hasUnsavedChanges: Bool { draft != initialDraft || locationConfirmed != initiallyConfirmedLocation }
     private var exists: Bool { store.tasks.contains { $0.id == originalID } }
     var body: some View {
         NavigationStack {
             Form {
-                if !canEdit {
-                    Section {
-                        Label("Read-only", systemImage: "lock").font(.headline).accessibilityIdentifier("task.readonly")
-                        Text("A subscription is required to edit. You can still view, navigate, check weather, and delete saved tasks.").font(.subheadline)
-                        if hasUnsavedChanges { Text("Your unsaved draft is kept here. Renew access to continue editing and save it.").font(.footnote) }
-                        Button("Unlock editing") { showingSubscription = true }.accessibilityIdentifier("task.unlock")
-                    }
-                }
                 Section("事项") {
                     if canEdit {
                         TextField("想做什么？", text: $draft.title, axis: .vertical)
@@ -167,7 +157,6 @@ struct TaskEditorView: View {
                 timeZoneNotice = nil
             }
         }
-        .sheet(isPresented: $showingSubscription) { SubscriptionView() }
         .interactiveDismissDisabled(hasUnsavedChanges)
         .tint(Theme.ink)
         .task { await reminders.refreshAuthorization() }
@@ -179,7 +168,6 @@ struct TaskEditorView: View {
         }
     }
     private func save() {
-        guard AccessPolicy.canWrite else { showingSubscription = true; return }
         guard locationConfirmed else { error = "请先选择地点或明确确认默认位置"; return }
         error = TaskEditValidation.error(title: draft.title, latitude: draft.latitude, longitude: draft.longitude, start: draft.scheduledAt, flexible: draft.isFlexible, latest: draft.flexibilityEnd, duration: draft.durationMinutes)
         guard error == nil else { return }

@@ -3,6 +3,12 @@ import StoreKit
 @testable import MapToDo
 
 final class SubscriptionTests: XCTestCase {
+    @MainActor
+    func testAllFeaturesAreAvailableWithoutSubscriptionOrDemoAccess() {
+        XCTAssertFalse(AccessPolicy.isDemo)
+        XCTAssertTrue(AccessPolicy.canWrite, "Free app must allow ordinary users to create, edit and plan without StoreKit access.")
+    }
+
     func testExpiredAndRevokedEntitlementsNeverGrantAccess() {
         let now = Date(timeIntervalSince1970: 100)
         XCTAssertFalse(SubscriptionEntitlementPolicy.allowsAccess(productID: SubscriptionStore.productID, expirationDate: now, revocationDate: nil, now: now))

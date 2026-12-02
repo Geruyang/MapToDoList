@@ -1,6 +1,6 @@
-# Store metadata — 1.0.0
+# Store metadata — 1.0.1
 
-Prepared 2026-10-11. Updated local drafts for pending-pin confirmation and dual-country OpenAI availability; not yet synchronized to saved ASC fields. Copy-ready drafts; this document does not save fields or submit the app. Existing saved fields are recorded in EXTERNAL-CONFIGURATION.md. First release offers GLM/Qwen/DeepSeek without the OpenAI country gate, plus OpenAI only after successful dual-country verification; all services still depend on provider availability. Confirm the exact submitted candidate before using the review instructions.
+Updated for free release 2026-12-01. Updated local drafts for pending-pin confirmation and dual-country OpenAI availability; not yet synchronized to saved ASC fields. Copy-ready drafts; this document does not save fields or submit the app. Existing saved fields are recorded in EXTERNAL-CONFIGURATION.md. First release offers GLM/Qwen/DeepSeek without the OpenAI country gate, plus OpenAI only after successful dual-country verification; all services still depend on provider availability. Confirm the exact submitted candidate before using the review instructions.
 
 Counts include spaces and line breaks inside each field, excluding code fences. Apple documents Keywords as 100 bytes and Review Notes as 4,000 bytes; both are checked in UTF-8 as well as characters. Description and optional What’s New are checked at 4,000 characters; promotional text at 170. [Apple field reference](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information).
 
@@ -8,15 +8,11 @@ Counts include spaces and line breaks inside each field, excluding code fences. 
 
 ### Name
 
-22 characters; 24 UTF-8 bytes. Limit: 30 characters.
-
 ```text
 Waypoint — Map & To-Do
 ```
 
 ### Subtitle
-
-27 characters; 27 UTF-8 bytes. Limit: 30 characters.
 
 ```text
 Places, plans and reminders
@@ -24,23 +20,17 @@ Places, plans and reminders
 
 ### Promotional Text
 
-159 characters; 159 UTF-8 bytes. Limit: 170 characters.
-
 ```text
 Put tasks on the map, plan time to travel and take your itinerary with you. Local planning works without an AI key; optional AI uses your own provider account.
 ```
 
 ### Keywords
 
-97 characters; 97 UTF-8 bytes. Limit: 100 bytes.
-
 ```text
 itinerary,travel,planner,appointments,errands,schedule,calendar,reminder,location,route,checklist
 ```
 
 ### Description
-
-3089 characters; 3091 UTF-8 bytes. Limit: 4000 characters.
 
 ```text
 Bring places, tasks and reminders together with Waypoint. See your plans on a map, leave time to travel and keep the details close.
@@ -63,26 +53,24 @@ Tasks are saved on your device. No Waypoint account is required. This version do
 SERVICE LIMITS
 Weather is available only within Apple Weather’s returned forecast range. Routes, traffic estimates, weather and AI suggestions are planning aids; check actual conditions and appointment times. External services and notification delivery depend on connectivity, permissions and system settings.
 
-SUBSCRIPTION
-Creating, editing, completing tasks and planning require an active annual subscription or eligible trial. The US annual price is USD 9.99. Eligible Apple accounts may receive a 7-day free trial, which renews into the paid annual subscription unless canceled. Prices and eligibility vary by storefront; Apple displays the final terms before purchase. Cancel at least 24 hours before the current period ends. Manage or cancel in Apple subscription settings. Existing tasks remain available to view, delete and export after access expires.
+FREE TO USE
+All Waypoint features are free. No subscription or trial is required. Optional AI planning uses your own API key; third-party providers may charge separately. Previous subscribers can manage or cancel their subscription in Apple account settings.
 
-Privacy: https://geruyang.github.io/waypoint-support/privacy/
-Terms: https://geruyang.github.io/waypoint-support/terms/
+Privacy: https://geruyang.github.io/MapToDoList/privacy/
+Terms: https://geruyang.github.io/MapToDoList/terms/
 Standard EULA: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Support: https://geruyang.github.io/waypoint-support/
+Support: https://geruyang.github.io/MapToDoList/
 ```
 
 ### What's New
 
-0 characters; 0 UTF-8 bytes. Limit: 4000 characters.
-
-Leave blank for the initial release. Do not describe this version as an update.
+```text
+Waypoint is now free to use. Create, edit, complete tasks and plan your itinerary without a subscription or trial. Optional AI still uses your own API key and may incur third-party provider charges. Previous subscribers can manage or cancel their subscription from Settings > Free access.
+```
 
 ## zh-Hans
 
 ### Name
-
-22 characters; 24 UTF-8 bytes. Limit: 30 characters.
 
 ```text
 Waypoint — Map & To-Do
@@ -90,15 +78,11 @@ Waypoint — Map & To-Do
 
 ### Subtitle
 
-13 characters; 39 UTF-8 bytes. Limit: 30 characters.
-
 ```text
 把地点、日程和提醒放在一起
 ```
 
 ### Promotional Text
-
-60 characters; 164 UTF-8 bytes. Limit: 170 characters.
 
 ```text
 把待办放在地图上，为出行留出时间，再将行程复制或导出。本地规划无需 AI 密钥；可选 AI 规划使用你自己的服务商账户。
@@ -106,15 +90,11 @@ Waypoint — Map & To-Do
 
 ### Keywords
 
-29 characters; 69 UTF-8 bytes. Limit: 100 bytes.
-
 ```text
 地图,待办,日程,行程,提醒,规划,出行,清单,地点,日历
 ```
 
 ### Description
-
-1208 characters; 2756 UTF-8 bytes. Limit: 4000 characters.
 
 ```text
 用 Waypoint 将地点、待办和提醒放在一起。在地图上查看安排，为路程留出时间，随时带走你的行程。
@@ -137,29 +117,27 @@ AI 由你选择
 外部服务的限制
 天气仅覆盖 Apple 天气返回的预报范围。路线、路况估计、天气与 AI 建议是规划辅助，请核实实际情况和约会时间。外部服务与通知投递受网络、权限及系统设置影响。
 
-年度订阅
-创建、编辑、完成事项及规划需要有效年度订阅或符合资格的试用。美国年费为 9.99 美元。符合 Apple 资格要求的账户可获得 7 天免费试用；如未取消，试用结束后转为付费年度订阅并自动续订。各商店价格与资格可能不同，购买前以 Apple 显示的条款为准。请至少在当前周期结束前 24 小时取消，可在 Apple 订阅设置中管理。权益过期后，已有事项仍可查看、删除与导出。
+免费使用
+行迹所有功能均免费，无需订阅或试用。可选 AI 规划使用你自己的 API 密钥，第三方服务商可能另行收费。历史订阅可在 Apple 账户中管理或取消。
 
-隐私政策：https://geruyang.github.io/waypoint-support/privacy/
-使用条款：https://geruyang.github.io/waypoint-support/terms/
+隐私政策：https://geruyang.github.io/MapToDoList/privacy/
+使用条款：https://geruyang.github.io/MapToDoList/terms/
 标准 EULA：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-支持：https://geruyang.github.io/waypoint-support/
+支持：https://geruyang.github.io/MapToDoList/
 ```
 
 ### What's New
 
-0 characters; 0 UTF-8 bytes. Limit: 4000 characters.
-
-Leave blank for the initial release. Do not describe this version as an update.
+```text
+行迹现已完全免费：创建、编辑、完成事项和行程规划均无需订阅或试用。可选 AI 规划继续使用你自己的 API 密钥，第三方服务商可能另行收费。历史订阅用户可前往设置中的“免费使用说明”管理或取消 Apple 订阅。
+```
 
 ## Review Notes — English (recommended for the shared review field)
 
-3682 characters; 3702 UTF-8 bytes / 4,000 bytes.
-
 ```text
-Waypoint — Map & To-Do requires no app account or sign-in. The first launch has no sample tasks. On Map, search a place, tap to snap to a nearby place or press and hold for an exact point; review the pending pin/card and confirm before editing a task. Creating, editing, completing tasks and generating/applying plans require an active verified subscription or eligible Apple introductory trial.
+Waypoint — Map & To-Do requires no app account or sign-in. The first launch has no sample tasks. On Map, search a place, tap to snap to a nearby place or press and hold for an exact point; review the pending pin/card and confirm before editing a task. All features, including creating, editing, completing tasks and generating/applying plans, are free without a subscription or trial.
 
-Subscription: Settings > Subscription & trial. Product: com.waypoint.maptodo.annual. US price: USD 9.99/year; actual localized price and eligibility are shown by StoreKit and Apple’s purchase sheet. Eligible Apple accounts may receive a one-week free trial, then annual renewal. Restore Purchases and Manage or Cancel Subscription are on this screen. After access expires, existing tasks remain viewable, deletable and exportable. Viewing these flows requires no AI credentials.
+Free access: Settings > Free access explains that all features are free and optional third-party AI providers may charge separately. No purchase or restore flow is offered. A link to Apple subscription management remains for customers of earlier versions. No AI credentials are needed for local features.
 
 Planning: Create fixed or flexible tasks, open Plan and use Generate local plan. Local planning requires no AI key; review the preview before applying. Up to eight tasks can be planned at once. Route estimates use Apple MapKit and may be unavailable; the app explains fallback/conflict conditions. Weather uses Apple WeatherKit and is limited to the forecast dates the service returns. Neither route nor weather estimates guarantee arrival times or safety.
 
@@ -167,21 +145,19 @@ Optional AI: Settings > AI settings supports only GLM/BigModel, Qwen, DeepSeek a
 
 Reminders are local notifications, enabled only after the user requests permission. The nearest 60 eligible reminders are scheduled, and reopening refreshes the queue. Delivery depends on iOS permissions, Focus and notification settings. Map search and manual selection work without device-location permission.
 
-Support: https://geruyang.github.io/waypoint-support/
-Privacy: https://geruyang.github.io/waypoint-support/privacy/
-Terms: https://geruyang.github.io/waypoint-support/terms/
+Support: https://geruyang.github.io/MapToDoList/
+Privacy: https://geruyang.github.io/MapToDoList/privacy/
+Terms: https://geruyang.github.io/MapToDoList/terms/
 
-This note describes intended review paths and current implementation. It does not assert that real provider-account requests or the complete production/sandbox purchase lifecycle have been tested. There is no Release demo-access bypass.
+This note describes intended review paths and current implementation. It does not assert that real provider-account requests or retired purchase flows have been tested. There is no Release demo-access bypass.
 ```
 
 ## 审核备注 — 简中备选（不要与英文合并粘贴）
 
-1213 characters; 2793 UTF-8 bytes / 4,000 bytes.
-
 ```text
-Waypoint 无需应用账户或登录；首次启动没有演示事项。地图页搜索地点，轻点可吸附附近地点，长按选精确地图点；查看待确认标记与地点卡片，确认后再编辑事项。创建、编辑、完成事项以及生成和应用规划需有效订阅或符合资格的 Apple 试用。
+Waypoint 无需应用账户或登录；首次启动没有演示事项。地图页搜索地点，轻点可吸附附近地点，长按选精确地图点；查看待确认标记与地点卡片，确认后再编辑事项。所有功能均免费，创建、编辑、完成事项以及生成和应用规划无需订阅或试用。
 
-订阅入口：设置 > 订阅与试用。商品 ID：com.waypoint.maptodo.annual。美国年费 9.99 美元，实际本地价格和资格以 StoreKit 与 Apple 购买确认页为准。符合资格账户可获一周免费试用，之后按年续订。同页提供恢复购买和管理或取消订阅；过期后已有事项仍可查看、删除和导出。查看这些页面无需 AI 密钥。
+免费说明入口：设置 > 免费使用说明。所有功能免费，第三方 AI 可能另行收费。没有购买或恢复购买入口，保留 Apple 历史订阅管理链接。本地功能无需 AI 密钥。
 
 规划入口：添加固定或灵活事项，在规划页选择生成本地计划，预览后应用。本地规划无需 AI 账户，单次最多 8 项。路线估计来自 Apple MapKit；不可用时显示降级和冲突说明。天气来自 Apple WeatherKit，仅支持服务返回的预报日期。路线与天气不保证到达时间或安全。
 
@@ -189,16 +165,16 @@ Waypoint 无需应用账户或登录；首次启动没有演示事项。地图�
 
 本地提醒仅在用户主动请求权限后启用，安排最近 60 项有效提醒，重开应用刷新。投递受 iOS 权限、专注及通知设置影响。地图搜索和手动选点无需设备定位权限。
 
-支持：https://geruyang.github.io/waypoint-support/
-隐私：https://geruyang.github.io/waypoint-support/privacy/
-条款：https://geruyang.github.io/waypoint-support/terms/
+支持：https://geruyang.github.io/MapToDoList/
+隐私：https://geruyang.github.io/MapToDoList/privacy/
+条款：https://geruyang.github.io/MapToDoList/terms/
 
-上述说明是当前实现及审核路径，不声称真实服务商请求或生产/sandbox 完整购买生命周期已验证。Release 无演示权益绕过。
+上述说明是当前实现及审核路径，不声称真实服务商请求或已停用的购买流程已验证。Release 无演示权益绕过。
 ```
 
 ## Screenshot caption and capture checklist
 
-Capture actual app screens from the exact submitted candidate on iPhone only for the first release. Use fictional appointments entered in the real app; no fabricated UI, generated app screens, Release bypass, debug/demo banner or private data. Use real valid subscription access for gated screens. Do not show AI keys. Captions may sit outside the unchanged app image. Capture the supported iPhone layout. iPad is outside the user-confirmed first-release scope; no iPad screenshots are required or claimed verified. Dimensions and accepted device slots must be verified in App Store Connect by the capture owner. No screenshots were created by this task.
+Capture actual app screens from the exact submitted candidate on iPhone only for the first release. Use fictional appointments entered in the real app; no fabricated UI, generated app screens, Release bypass, debug/demo banner or private data. All screens must work without subscription access. Do not show AI keys. Captions may sit outside the unchanged app image. Capture the supported iPhone layout. iPad is outside the user-confirmed first-release scope; no iPad screenshots are required or claimed verified. Dimensions and accepted device slots must be verified in App Store Connect by the capture owner. No screenshots were created by this task.
 
 | Order | Actual screen / capture requirement | en-US caption | 简中 caption |
 |---|---|---|---|
@@ -209,14 +185,14 @@ Capture actual app screens from the exact submitted candidate on iPhone only for
 | 5 | Export screen with actual date range, format menu and real text preview. | Take your itinerary with you | 随时带走你的行程 |
 | 6 (optional) | AI settings / consent screen with GLM/Qwen/DeepSeek and OpenAI only if both known country results permit it, no key visible; do not require all four providers to appear or imply the gate was bypassed; avoid implying generated AI output was verified. | Optional AI, with your own account | 自选 AI，使用自己的账户 |
 
-Use this narrative order for supported iPhone captures. Subscription review attachment is separate: capture the actual submitted paywall with StoreKit-returned localized price and eligible-offer state. Do not insert a static 7-day offer when Apple reports ineligible. No claim of weather, traffic, AI, purchases or UI test success is made by this caption list.
+Use this narrative order for supported iPhone captures. The free release has no paywall or subscription review attachment. No claim of weather, traffic, AI, purchases or UI test success is made by this caption list.
 
 ## Shared URL / copyright fields
 
-- Support URL: https://geruyang.github.io/waypoint-support/
-- Marketing URL: https://geruyang.github.io/waypoint-support/
-- Privacy Policy URL: https://geruyang.github.io/waypoint-support/privacy/
+- Support URL: https://geruyang.github.io/MapToDoList/
+- Marketing URL: https://geruyang.github.io/MapToDoList/
+- Privacy Policy URL: https://geruyang.github.io/MapToDoList/privacy/
 - Copyright: 2026 Ge Ruyang
 - Terms page and Apple standard EULA are included in each description.
 
-Validation: Python len() and len(UTF-8 encoding) assertions passed for every field above. Empty initial-release What’s New has zero characters. Review-note drafts are alternatives for the single review field. No build, screenshot capture, network account action or publication was performed.
+Validation: Python len() and len(UTF-8 encoding) assertions passed for every field above. What’s New describes the free 1.0.1 update. Review-note drafts are alternatives for the single review field. See FREE-RELEASE-STATUS.md for build and submission evidence.

@@ -437,3 +437,12 @@
 "发送内容已变更，请重新确认。" = "发送内容已变更，请重新确认。";
 
 "AI 规划由你主动发起。发送前会确认服务商与发送内容。API 密钥保存在系统钥匙串。" = "AI 规划由你主动发起。发送前会确认服务商与发送内容。API 密钥保存在系统钥匙串。";
+
+// Free release
+"Free to use" = "免费使用";
+"Free access" = "免费使用说明";
+"All Waypoint features are free. No subscription or trial is required." = "行迹所有功能均免费使用，无需订阅或试用。";
+"Optional AI planning uses your own API key. Third-party providers may charge fees separately." = "可选 AI 规划使用你自己的 API 密钥，第三方服务商可能另行收取费用。";
+"Previous subscriptions" = "历史订阅";
+"If you subscribed to an earlier version, review or cancel your subscription in your Apple account. Updating or deleting the app does not cancel it." = "如果你曾订阅旧版本，请在 Apple 账户中查看或取消订阅。更新或删除 App 不会取消订阅。";
+"Manage or cancel previous subscription" = "管理或取消历史订阅";

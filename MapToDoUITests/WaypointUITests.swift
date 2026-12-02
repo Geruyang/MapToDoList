@@ -96,35 +96,24 @@ final class WaypointUITests: XCTestCase {
         XCTAssertFalse(taskElement("UI 已编辑事项").exists, "Deleted task returned after relaunch.")
     }
 
-    /// Requires a real existing verified subscription. Test data is disposable;
-    /// no local StoreKit session, purchase, restore sync, or demo-access bypass.
-    func testRealSubscriptionUnlocksCreateEditPersistAndDeleteWithoutDemoAccess() throws {
+    /// Ordinary free access: no StoreKit session or demo entitlement.
+    func testFreeCreateEditPersistAndDeleteWithoutDemoAccess() throws {
         launch(reset: true, demoAccess: false)
-        tap("tab.settings")
-        tap("settings.subscription")
-        let active = app.staticTexts["订阅有效"].firstMatch
-        XCTAssertTrue(active.waitForExistence(timeout: 40),
-                      "Real subscription is not active in this candidate (or has expired). Never replace it with demo access.")
-        guard active.exists else { return }
-        XCTAssertFalse(app.staticTexts["StoreKit 本地测试权益，不代表真实购买。"].exists,
-                       "A local StoreKit fixture must not count as the real subscribed-user precondition.")
-        capture("REAL_SUBSCRIPTION_ACTIVE_WITHOUT_DEMO_ACCESS")
-        tap("subscription.close")
         tap("tab.today")
         tap("task.add")
         XCTAssertTrue(element("task.title").waitForExistence(timeout: 10),
-                      "A real subscriber could not open the new-task editor.")
-        XCTAssertFalse(element("task.readonly").exists, "A real subscriber was incorrectly placed in read-only mode.")
+                      "A free user could not open the new-task editor.")
+        XCTAssertFalse(element("task.readonly").exists, "A free user was incorrectly placed in read-only mode.")
         let editableTitle = app.textFields.matching(identifier: "task.title").firstMatch.exists
             ? app.textFields.matching(identifier: "task.title").firstMatch
             : app.textViews.matching(identifier: "task.title").firstMatch
         XCTAssertTrue(editableTitle.exists && editableTitle.isEnabled,
                       "The title must be an enabled text input, not a read-only StaticText.")
-        XCTAssertTrue(element("task.save").isEnabled, "Verified active subscription did not enable Save.")
+        XCTAssertTrue(element("task.save").isEnabled, "Free access did not enable Save.")
         tap("task.location.confirm")
         let token = UUID().uuidString.prefix(8)
-        let createdTitle = "UI disposable subscribed task \(token)"
-        let editedTitle = "UI disposable subscribed edited \(token)"
+        let createdTitle = "UI disposable free task \(token)"
+        let editedTitle = "UI disposable free edited \(token)"
         guard replaceTaskTitleExactly(createdTitle) else { return }
         XCTAssertEqual(element("task.title").value as? String, createdTitle, "Creation input must be exact before Save.")
         tap("task.save")
@@ -132,7 +121,7 @@ final class WaypointUITests: XCTestCase {
         XCTAssertTrue(created.waitForExistence(timeout: 10), "Subscribed task creation did not persist.")
         created.tap()
         XCTAssertTrue(element("task.title").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("task.readonly").exists, "Editing an existing subscribed task is still read-only.")
+        XCTAssertFalse(element("task.readonly").exists, "Editing an existing free task is still read-only.")
         XCTAssertTrue(element("task.title").isEnabled)
         guard replaceTaskTitleExactly(editedTitle) else { return }
         XCTAssertEqual(element("task.title").value as? String, editedTitle, "Edit input must replace the old title before Save.")
@@ -143,18 +132,13 @@ final class WaypointUITests: XCTestCase {
 
         app.terminate()
         launch(reset: false, demoAccess: false)
-        tap("tab.settings")
-        tap("settings.subscription")
-        XCTAssertTrue(app.staticTexts["订阅有效"].firstMatch.waitForExistence(timeout: 40),
-                      "Relaunch did not reconcile the existing real subscription, or it expired during this test.")
-        tap("subscription.close")
         tap("tab.today")
         let persisted = taskElement(editedTitle)
-        XCTAssertTrue(persisted.waitForExistence(timeout: 10), "Saved subscribed edits did not survive relaunch.")
+        XCTAssertTrue(persisted.waitForExistence(timeout: 10), "Saved free edits did not survive relaunch.")
         persisted.tap()
         XCTAssertTrue(element("task.title").waitForExistence(timeout: 10))
         XCTAssertEqual(element("task.title").value as? String, editedTitle)
-        XCTAssertFalse(element("task.readonly").exists, "Relaunched task lost real subscription write access.")
+        XCTAssertFalse(element("task.readonly").exists, "Relaunched task lost free write access.")
         XCTAssertTrue(element("task.save").isEnabled)
         capture("REAL_SUBSCRIPTION_EDITABLE_AFTER_RELAUNCH")
         tap("task.delete")
@@ -163,7 +147,7 @@ final class WaypointUITests: XCTestCase {
         app.terminate()
         launch(reset: false, demoAccess: false)
         tap("tab.today")
-        XCTAssertFalse(taskElement(editedTitle).exists, "Deleted disposable subscribed task returned after relaunch.")
+        XCTAssertFalse(taskElement(editedTitle).exists, "Deleted disposable free task returned after relaunch.")
     }
 
     func testCancelCreationDoesNotPersistTask() throws {
@@ -686,10 +670,10 @@ final class WaypointUITests: XCTestCase {
         let existing = taskElement("街角咖啡，慢慢开始")
         XCTAssertTrue(existing.waitForExistence(timeout: 10))
         existing.tap()
-        XCTAssertTrue(element("task.readonly").waitForExistence(timeout: 10),
-                      "Existing tasks must remain readable without subscription access.")
-        assertReadableTitle("街角咖啡，慢慢开始", readOnly: true)
-        XCTAssertFalse(element("task.save").isEnabled, "Read-only task must not permit saving edits.")
+        XCTAssertTrue(element("task.title").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("task.readonly").exists)
+        assertReadableTitle("街角咖啡，慢慢开始", readOnly: false)
+        XCTAssertTrue(element("task.save").isEnabled)
         capture("EXISTING_TASK_READONLY_NO_ACCESS_light")
         cancelEditor()
         tap("export.open")
@@ -732,73 +716,22 @@ final class WaypointUITests: XCTestCase {
         capture("REMINDER_SETTINGS_light")
     }
 
-    func testSubscriptionShowsRestoreAndManagementWithoutClaimingPurchase() throws {
-        launch(reset: true, demoAccess: false)
-        tap("tab.settings")
-        tap("settings.subscription")
-        XCTAssertTrue(app.staticTexts["行迹年度订阅"].waitForExistence(timeout: 10))
-        // Resetting test data does not revoke an existing verified Apple purchase.
-        let hadAccess = app.staticTexts["订阅有效"].exists
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        guard !springboard.alerts.firstMatch.exists else {
-            throw XCTSkip("A system account prompt requires the user's action; this test does not enter credentials.")
+    func testFreeAccessExplainsProviderFeesAndPreviousSubscriptions() throws {
+        for language in ["en", "zh-Hans"] {
+            launch(reset: true, demoAccess: false, language: language)
+            tap("tab.settings")
+            tap("settings.freeAccess")
+            XCTAssertTrue(element("access.free").waitForExistence(timeout: 10))
+            XCTAssertFalse(element("subscription.purchase").exists)
+            XCTAssertFalse(element("subscription.restore").exists)
+            XCTAssertTrue(element("subscription.manage").exists)
+            let disclosure = language == "en"
+                ? "Optional AI planning uses your own API key. Third-party providers may charge fees separately."
+                : "可选 AI 规划使用你自己的 API 密钥，第三方服务商可能另行收取费用。"
+            XCTAssertTrue(app.staticTexts[disclosure].exists)
+            capture("FREE_ACCESS_\(language)")
+            app.terminate()
         }
-        tap("subscription.restore")
-        let stop = element("subscription.stopWaiting")
-        let isRestoreResult: (String) -> Bool = { text in
-            text == "已恢复有效订阅。" || text == "没有找到有效订阅。" || text.hasPrefix("恢复失败：") ||
-            text == "等待 Apple 同步超时，尚未确认恢复。请完成系统账户验证后重试。" ||
-            text == "核对购买权益超时，尚未确认恢复，请重试。"
-        }
-        let observableState = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            springboard.alerts.firstMatch.exists || stop.exists ||
-            (self.element("subscription.message").exists && isRestoreResult(self.element("subscription.message").label))
-        }, object: nil)
-        // The sync budget is 120s, followed by a separate 15s entitlement budget.
-        XCTAssertEqual(XCTWaiter.wait(for: [observableState], timeout: 145), .completed,
-                       "Restore exposed neither its Stop waiting control nor its actual bounded result.")
-        guard !springboard.alerts.firstMatch.exists else {
-            throw XCTSkip("Apple account verification is blocking the app; restore interaction is NOT_RUN until the user completes it.")
-        }
-        var stoppedWaiting = false
-        if stop.exists {
-            XCTAssertTrue(scrollToElement("subscription.close", upward: false), "Done must remain reachable while restoring.")
-            XCTAssertTrue(element("subscription.close").isEnabled)
-            // A real sync can finish while we verify Done; then inspect its result.
-            if stop.exists {
-                let stopReachable = scrollToElement("subscription.stopWaiting")
-                if stop.exists {
-                    XCTAssertTrue(stopReachable, "Stop waiting must remain reachable during sync.")
-                    XCTAssertTrue(stop.isEnabled)
-                    stop.tap()
-                    stoppedWaiting = true
-                    XCTAssertTrue(waitUntilAbsent(stop), "Stopping the local wait must remove the busy state.")
-                }
-            }
-        }
-        XCTAssertTrue(element("subscription.message").waitForExistence(timeout: 145))
-        let message = element("subscription.message").label
-        if stoppedWaiting {
-            XCTAssertEqual(message, "已停止等待，尚未确认恢复。此操作不会取消 Apple 购买或订阅。",
-                           "Stopping the app waiter must not claim cancellation of an Apple transaction.")
-        } else {
-            XCTAssertTrue(isRestoreResult(message), "Restore must report its actual result: \(message)")
-        }
-        XCTAssertTrue(element("subscription.restore").isEnabled, "Restore must allow retry after its bounded result.")
-        if !hadAccess && (stoppedWaiting || message.contains("超时") || message.hasPrefix("恢复失败：")) {
-            XCTAssertFalse(app.staticTexts["订阅有效"].exists, "An unconfirmed restore must not grant unverified access.")
-        }
-        if message == "已恢复有效订阅。" {
-            XCTAssertTrue(app.staticTexts["订阅有效"].exists, "A restored-access result must match the actual entitlement UI.")
-        }
-        capture(stoppedWaiting ? "SUB_RESTORE_STOPPED_WITHOUT_CANCELLING_APPLE_light" : "SUB_RESTORE_ACTUAL_RESULT_light")
-        XCTAssertTrue(scrollToElement("subscription.restore"), "Restore retry must be reachable.")
-        XCTAssertTrue(element("subscription.restore").isHittable, "Retry is inspected without starting a second Apple sync.")
-        XCTAssertTrue(scrollToElement("subscription.manage"))
-        XCTAssertTrue(scrollToElement("subscription.close", upward: false), "Paywall exit must remain reachable.")
-        element("subscription.close").tap()
-        XCTAssertTrue(waitUntilAbsent(element("subscription.restore")), "Paywall did not close after restore finished.")
-        // Real transactions and StoreKit-local lifecycle testing run separately.
     }
 
     func testLocalPlanningProducesPreviewWithoutChangingSavedTasks() throws {
@@ -827,7 +760,7 @@ final class WaypointUITests: XCTestCase {
         launch(reset: false)
         tap("tab.today")
         taskElement("去书店寻找新灵感").tap()
-        XCTAssertTrue(element("task.flexible").waitForExistence(timeout: 10))
+        XCTAssertTrue(scrollToElement("task.flexible"), "Scroll the editor to the flexible-time control before checking persisted values.")
         XCTAssertEqual(element("task.flexible").value as? String, "1")
         XCTAssertEqual(element("task.start").value as? String, originalFlexibleStart,
                        "Preview changed the flexible task before explicit Apply.")
@@ -843,16 +776,10 @@ final class WaypointUITests: XCTestCase {
         capturePrimaryGallery(prefix: "GALLERY")
     }
 
-    func testRealSubscriptionScreenshotGalleryChineseAndEnglishWithoutDemoBanner() throws {
+    func testFreeScreenshotGalleryChineseAndEnglishWithoutDemoBanner() throws {
         for language in ["zh-Hans", "en"] {
             launch(reset: true, seeded: true, demoAccess: false, language: language)
             XCTAssertFalse(element("demo.banner").exists, "Release screenshots must not display a debug/demo banner.")
-            tap("tab.settings")
-            tap("settings.subscription")
-            let active = app.staticTexts[language == "en" ? "Subscription active" : "订阅有效"].firstMatch
-            XCTAssertTrue(active.waitForExistence(timeout: 40), "Real subscription is unavailable or expired; never use demo access for release screenshots.")
-            guard active.exists else { return }
-            tap("subscription.close")
             tap("tab.map")
             let prefix = language == "en" ? "RELEASE_REAL_EN" : "RELEASE_REAL_ZH"
             capturePrimaryGallery(prefix: prefix, requireRealAccess: true)
@@ -1180,12 +1107,12 @@ final class WaypointUITests: XCTestCase {
             launch(reset: false, demoAccess: !readOnlyAfterRelaunch, largestType: largest)
             tap("tab.today")
             tapTask(longTitle)
-            assertReadableTitle(longTitle, readOnly: readOnlyAfterRelaunch)
+            assertReadableTitle(longTitle, readOnly: false)
             XCTAssertGreaterThan(element("task.title").frame.height, oneLineHeight * 2.5,
                                  "Saved title does not visibly wrap when reopened.")
             if readOnlyAfterRelaunch {
-                XCTAssertTrue(element("task.readonly").exists)
-                XCTAssertFalse(element("task.save").isEnabled)
+                XCTAssertFalse(element("task.readonly").exists)
+                XCTAssertTrue(element("task.save").isEnabled)
             }
             capture("LONG_TITLE_\(readOnlyAfterRelaunch ? "READONLY" : "REOPENED")_\(largest ? "AXXXL" : "NORMAL")")
             cancelEditor()
@@ -1338,7 +1265,7 @@ final class WaypointUITests: XCTestCase {
         XCTAssertTrue(element("reminders.enabled").exists)
     }
 
-    func testEnglishMarketSmokeShowsEnglishNavigationExportAndPaywall() throws {
+    func testEnglishMarketSmokeShowsEnglishNavigationExportAndFreeAccess() throws {
         launch(reset: true, seeded: true, demoAccess: false, language: "en")
         for label in ["Map", "Today", "Plan", "Settings"] {
             XCTAssertTrue(app.tabBars.buttons[label].waitForExistence(timeout: 10), "Missing English tab: \(label)")
@@ -1364,54 +1291,14 @@ final class WaypointUITests: XCTestCase {
         let settingsBack = app.navigationBars.buttons.firstMatch
         XCTAssertTrue(settingsBack.isHittable)
         settingsBack.tap()
-        tap("settings.subscription")
-        XCTAssertTrue(app.staticTexts["Waypoint annual subscription"].waitForExistence(timeout: 10))
-        XCTAssertEqual(element("subscription.restore").label, "Restore purchases")
-        XCTAssertTrue(element("subscription.manage").exists)
-        capture("EN_PAYWALL")
-        let purchase = element("subscription.purchase")
-        XCTAssertTrue(purchase.waitForExistence(timeout: 25),
-                      "Live product must load before the purchase-button contrast can be assessed.")
-        XCTAssertTrue(scrollToElement("subscription.purchase"))
-        XCTAssertTrue(purchase.isEnabled, "Loaded purchase action must be available without being tapped.")
-        XCTAssertTrue(["Start 7-day free trial", "Subscribe for one year"].contains(purchase.label),
-                      "Purchase label must reflect the actual account eligibility in English.")
-        if purchase.label == "Start 7-day free trial" {
-            XCTAssertTrue(app.staticTexts["Eligible: 7 days free, then auto-renews at the annual price shown above."].exists)
-        } else {
-            XCTAssertTrue(app.staticTexts["This account is not currently eligible for the 7-day trial. The annual price above applies upon purchase."].exists)
-        }
-        capture("EN_PAYWALL_LOADED_PURCHASE_NO_TRANSACTION")
-        let purchaseScreenshot = XCTAttachment(screenshot: purchase.screenshot())
-        purchaseScreenshot.name = "WAYPOINT_EN_PAYWALL_PURCHASE_CONTRAST"
-        purchaseScreenshot.lifetime = .keepAlways
-        add(purchaseScreenshot)
-        if #available(iOS 17.0, *) {
-            try app.performAccessibilityAudit(for: [.contrast])
-        }
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable,
-                       "Subscription controls must not sit beneath the floating tab bar.")
-        XCTAssertTrue(scrollToElement("subscription.manage"))
-        XCTAssertTrue(element("subscription.manage").isHittable)
-        XCTAssertTrue(scrollToElement("subscription.terms"))
-        XCTAssertTrue(element("subscription.privacy").isHittable)
-        XCTAssertTrue(element("subscription.terms").isHittable)
-        capture("EN_PAYWALL_MANAGEMENT_AND_LEGAL")
-        XCTAssertTrue(scrollToElement("subscription.close", upward: false))
-        element("subscription.close").tap()
-        for id in ["tab.map", "tab.today", "tab.planning", "tab.settings"] {
-            XCTAssertTrue(element(id).waitForExistence(timeout: 5))
-            XCTAssertTrue(element(id).isHittable, "Paywall dismissal must restore tab navigation: \(id)")
-        }
+        tap("settings.freeAccess")
+        XCTAssertTrue(element("access.free").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("subscription.purchase").exists)
+        capture("EN_FREE_ACCESS")
         tap("tab.today")
         tap("task.add")
-        XCTAssertTrue(element("subscription.close").waitForExistence(timeout: 5),
-                      "Without access, creating a task must present the subscription sheet.")
-        element("subscription.close").tap()
-        XCTAssertTrue(waitUntilAbsent(element("subscription.close")))
-        tap("tab.map")
-        XCTAssertTrue(element("map.search").waitForExistence(timeout: 5),
-                      "Closing the subscription sheet must preserve usable tab navigation.")
+        XCTAssertTrue(element("task.title").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("task.save").isEnabled)
     }
 
     private func assertAnalysisChoicesAndExportNavigation() {
@@ -1440,7 +1327,7 @@ final class WaypointUITests: XCTestCase {
         XCTAssertTrue(apiHelp.exists)
     }
 
-    private func launch(reset: Bool, seeded: Bool = false, demoAccess: Bool = true, language: String = "zh-Hans", largestType: Bool = false, interfaceStyle: String? = nil, additionalLaunchArguments: [String] = []) {
+    private func launch(reset: Bool, seeded: Bool = false, demoAccess: Bool = false, language: String = "zh-Hans", largestType: Bool = false, interfaceStyle: String? = nil, additionalLaunchArguments: [String] = []) {
         uiLanguage = language
         app.launchArguments = ["--uitesting"]
         app.launchArguments += ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "zh_CN"]

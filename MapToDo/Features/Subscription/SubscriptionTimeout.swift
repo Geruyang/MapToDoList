@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 /// A bounded await even when an SDK operation does not cooperate with cancellation.
@@ -45,3 +46,5 @@ enum SubscriptionTimeout {
   } onCancel: { state.finish(.failure(CancellationError())) }
  }
 }
+
+#endif

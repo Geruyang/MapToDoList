@@ -27,7 +27,6 @@ struct MapScreen: View {
     @State private var searchError: String?
     @State private var pendingSelection: MapPendingSelection?
     @State private var editorDestination: TaskEditorDestination?
-    @State private var showingSubscription = false
     @State private var searchTask: Task<Void, Never>?
 
     var body: some View {
@@ -43,7 +42,6 @@ struct MapScreen: View {
             .sheet(item: $editorDestination) { destination in
                 TaskEditorView(task: destination.task, timeZoneNotice: destination.timeZoneNotice).id(destination.id)
             }
-            .sheet(isPresented: $showingSubscription) { SubscriptionView() }
             .onAppear {
                 guard !fittedInitialTasks else { return }
                 fittedInitialTasks = true
@@ -220,7 +218,6 @@ struct MapScreen: View {
         return String.localizedStringWithFormat(NSLocalizedString("今天 %lld 项，已完成 %lld 项", comment: "Daily task progress"), todaysTasks.count, done)
     }
     private func complete(_ task: TaskItem) {
-        guard AccessPolicy.canWrite else { showingSubscription = true; return }
         store.toggleCompletion(task.id)
     }
     private var locateButton: some View {
@@ -295,7 +292,6 @@ struct MapScreen: View {
         guard nearbySearch == nil, featureRequest == nil, let selection = pendingSelection,
               !selection.task.locationName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         selectionNameFocused = false
-        if !selection.isExistingTask && !AccessPolicy.canWrite { showingSubscription = true; return }
         openEditor(selection.task, notice: selection.timeZoneNotice)
     }
     private func selectionPanel(_ selection: MapPendingSelection, maxDetailHeight: CGFloat) -> some View {

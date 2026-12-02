@@ -9,5 +9,5 @@ import Foundation
         return false
         #endif
     }
-    static var canWrite: Bool { isDemo || SubscriptionStore.shared.hasAccess }
+    static var canWrite: Bool { true }
 }

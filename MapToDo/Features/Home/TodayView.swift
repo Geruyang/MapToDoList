@@ -4,7 +4,6 @@ struct TodayView: View {
     @EnvironmentObject private var store: TaskStore
     @State private var editorDestination: TaskEditorDestination?
     @State private var showingExport = false
-    @State private var showingSubscription = false
     @State private var showingCompleted = true
     @State private var pendingDeletion: TaskItem?
     // Real scrollable tail space, rather than a scroll-view inset. Floating
@@ -53,13 +52,11 @@ struct TodayView: View {
                     }
                     Button("取消", role: .cancel) { pendingDeletion = nil }
                 }
-                .sheet(isPresented: $showingSubscription) { SubscriptionView() }
                 .sheet(item: $editorDestination) { destination in TaskEditorView(task: destination.task, timeZoneNotice: destination.timeZoneNotice).id(destination.id) }
                 .sheet(isPresented: $showingExport) { NavigationStack { ExportView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showingExport = false } } } } }
         }
     }
     private func openEditor(_ task: TaskItem?) {
-        guard task != nil || AccessPolicy.canWrite else { showingSubscription = true; return }
         editorDestination = TaskEditorDestination(task: task)
     }
     @ViewBuilder private func section(_ title: String, tasks: [TaskItem], emptyMessage: String? = nil) -> some View {
@@ -70,7 +67,7 @@ struct TodayView: View {
                 if visible.isEmpty { Text(LocalizedStringKey(tasks.isEmpty ? (emptyMessage ?? "没有事项") : "没有事项")).font(.subheadline).foregroundStyle(Theme.secondary) }
                 ForEach(visible) { task in
                     VStack(alignment: .leading, spacing: 6) {
-                        WaypointTaskRow(task: task, complete: { if AccessPolicy.canWrite { store.toggleCompletion(task.id) } else { showingSubscription = true } }, edit: { openEditor(task) })
+                        WaypointTaskRow(task: task, complete: { store.toggleCompletion(task.id) }, edit: { openEditor(task) })
                             .contextMenu { Button("编辑", systemImage: "pencil") { openEditor(task) }; Button("删除", systemImage: "trash", role: .destructive) { pendingDeletion = task } }
                     }
                 }
