@@ -65,7 +65,7 @@ Support: https://geruyang.github.io/MapToDoList/
 ### What's New
 
 ```text
-Updated for iOS 27. The launch screen now matches the app’s light and dark appearance. Waypoint remains free, and optional AI planning uses your own API key.
+Updated for iOS 27. The launch screen matches the app’s light and dark appearance, and Add Task stays above the tab bar on Today. Waypoint remains free, and optional AI planning uses your own API key.
 ```
 
 ## zh-Hans
@@ -129,7 +129,7 @@ AI 由你选择
 ### What's New
 
 ```text
-适配 iOS 27，启动画面随系统浅色和深色模式切换，与应用界面保持一致。行迹仍可免费使用，可选 AI 规划使用你自己的 API 密钥。
+适配 iOS 27，启动画面随系统浅色和深色模式切换。今日页的「添加事项」按钮固定在标签栏上方。行迹仍可免费使用，可选 AI 规划使用你自己的 API 密钥。
 ```
 
 ## Review Notes — English (recommended for the shared review field)

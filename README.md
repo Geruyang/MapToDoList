@@ -6,7 +6,7 @@
 
 仓库地址：[Geruyang/MapToDoList](https://github.com/Geruyang/MapToDoList)。官网入口：[Waypoint 支持网站](https://geruyang.github.io/MapToDoList/)。
 
-本仓库保存 App 全部源码、Xcode 工程、单元/集成和 UI 测试、配置、开发与发行文档、精选发布截图，以及 `distribution/` 下的现有 Build 2/3/4 发行文件。当前源码版本为 **1.0.2（构建 6）**。
+本仓库保存 App 全部源码、Xcode 工程、单元/集成和 UI 测试、配置、开发与发行文档、精选发布截图，以及 `distribution/` 下的现有 Build 2/3/4 发行文件。当前源码版本为 **1.0.2（构建 7）**。
 
 历史发行 IPA、归档、导出配置和 SHA-256 清单见 [distribution/README.md](distribution/README.md)。
 
