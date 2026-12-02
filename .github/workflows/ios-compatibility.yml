@@ -19,7 +19,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Confirm iOS SDK
         run: |
           xcodebuild -version
@@ -43,7 +43,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$app/Info.plist")" = iphoneos27.2
           test "$(/usr/libexec/PlistBuddy -c 'Print :UILaunchScreen:UIColorName' "$app/Info.plist")" = WaypointCanvas
           tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/Waypoint-unsigned.tar.gz" Waypoint.xcarchive
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.suite == 'unit'
         with:
           name: waypoint-ios27-unsigned
@@ -136,7 +136,7 @@ jobs:
               xcrun xcresulttool get test-results summary --path "$result" |
                 tee /dev/stderr | jq -e '.skippedTests == 0' >/dev/null
             done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: simulator-results-${{ matrix.suite }}
@@ -149,7 +149,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify historical local StoreKit transactions on iOS 26.2
         run: |
           # Newer simulator runtimes have stalled initializing this local purchase suite.
@@ -167,7 +167,7 @@ jobs:
           set -o pipefail
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit.xcresult" |
             tee /dev/stderr | jq -e '.skippedTests == 0' >/dev/null
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: simulator-results-legacy-storekit
