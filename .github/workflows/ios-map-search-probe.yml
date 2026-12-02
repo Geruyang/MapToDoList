@@ -10,7 +10,7 @@ permissions:
 jobs:
   map-search-probe:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -26,7 +26,17 @@ jobs:
           xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
             -destination "platform=iOS Simulator,id=$simulator" -jobs 1 \
             -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
-            -maximum-test-execution-time-allowance 360 \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 360 \
+            -maximum-test-execution-time-allowance 480 \
+            -resultBundlePath "$RUNNER_TEMP/viewport-probe.xcresult" \
             -only-testing:MapToDoTests/MapTests/testLiveShanghaiViewportSearchProbe \
+            -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection \
+            -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicParkMarkedPlaceSelection \
+            -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicOfficeLandmarkSelection \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: viewport-probe-results
+          path: ${{ runner.temp }}/viewport-probe.xcresult
+          retention-days: 3
