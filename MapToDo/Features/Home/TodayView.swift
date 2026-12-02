@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct TodayView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var store: TaskStore
     @State private var editorDestination: TaskEditorDestination?
     @State private var showingExport = false
     @State private var showingCompleted = true
     @State private var pendingDeletion: TaskItem?
+    @ScaledMetric(relativeTo: .headline) private var bottomContentClearance = 80.0
     private var today: [TaskItem] { store.tasks.filter { Calendar.current.isDateInToday($0.scheduledAt) }.sorted { $0.scheduledAt < $1.scheduledAt } }
     private var upcoming: [TaskItem] { store.tasks.filter { $0.scheduledAt >= Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date()))! }.sorted { $0.scheduledAt < $1.scheduledAt } }
     private var overdue: [TaskItem] { store.tasks.filter { $0.scheduledAt < Calendar.current.startOfDay(for: Date()) && !$0.isCompleted }.sorted { $0.scheduledAt < $1.scheduledAt } }
@@ -35,13 +37,16 @@ struct TodayView: View {
                         section("今日事项", tasks: today, emptyMessage: "今天没有安排，给自己留一点余白。")
                         section("未来行程", tasks: upcoming)
                     }
+                    if dynamicTypeSize.isAccessibilitySize {
+                        addTaskButton.padding(.bottom, bottomContentClearance)
+                    }
                 }.padding(20)
             }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Button { openEditor(nil) } label: { Label("添加事项", systemImage: "plus") }
-                        .buttonStyle(WaypointPrimaryButtonStyle()).accessibilityIdentifier("task.add")
-                        .padding(.horizontal, 20).padding(.vertical, 8)
-                        .background(Theme.canvas)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        addTaskButton.padding(.horizontal, 20).padding(.vertical, 8)
+                            .background(Theme.canvas)
+                    }
                 }
                 .background(Theme.canvas).navigationTitle("今日").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showingExport = true } label: { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("导出行程").accessibilityIdentifier("export.open") } }
@@ -55,6 +60,10 @@ struct TodayView: View {
                 .sheet(item: $editorDestination) { destination in TaskEditorView(task: destination.task, timeZoneNotice: destination.timeZoneNotice).id(destination.id) }
                 .sheet(isPresented: $showingExport) { NavigationStack { ExportView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showingExport = false } } } } }
         }
+    }
+    private var addTaskButton: some View {
+        Button { openEditor(nil) } label: { Label("添加事项", systemImage: "plus") }
+            .buttonStyle(WaypointPrimaryButtonStyle()).accessibilityIdentifier("task.add")
     }
     private func openEditor(_ task: TaskItem?) {
         editorDestination = TaskEditorDestination(task: task)
