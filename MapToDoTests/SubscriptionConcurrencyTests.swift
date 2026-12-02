@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import MapToDo
 
@@ -103,10 +104,13 @@ final class SubscriptionConcurrencyTests: XCTestCase {
         let store = SubscriptionStore(entitlementReader: { await snapshot.read() },
                                       restoreSyncAction: {}, restoreSyncTimeoutSeconds: 1,
                                       restoreEntitlementTimeoutSeconds: 0.03)
+        var phases: [SubscriptionStore.RestorePhase?] = []
+        let phaseObservation = store.$restorePhase.sink { phases.append($0) }
+        defer { phaseObservation.cancel() }
         let operation = Task { await store.restore() }
         await fulfillment(of: [snapshot.started], timeout: 1)
-        XCTAssertEqual(store.restorePhase, .checkingEntitlements)
         await operation.value
+        XCTAssertEqual(phases, [nil, .syncing, .checkingEntitlements, nil])
         XCTAssertFalse(store.isRestoring)
         XCTAssertFalse(store.hasAccess)
         XCTAssertEqual(store.message, String(localized: "核对购买权益超时，尚未确认恢复，请重试。"))
