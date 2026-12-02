@@ -991,27 +991,16 @@ final class WaypointUITests: XCTestCase {
         let appNames = ["行迹", "Waypoint", "MapToDo"]
         let ownAppPage = preferences.navigationBars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@", appNames, appNames)).firstMatch
         // Some simulator runtimes open the Settings home screen for an app link.
-        // Find the exact app there before entering or changing its permissions.
+        // The Apps list can find the app while Settings search is still indexing.
         if !ownAppPage.waitForExistence(timeout: 3) {
-            // Settings also has a Search preferences row. The search field can
-            // sit under the list on newer simulator runtimes.
-            let field = preferences.searchFields.firstMatch
-            if !field.exists || !field.isHittable { preferences.swipeDown() }
-            if field.waitForExistence(timeout: 10), field.isHittable {
-                field.tap()
+            let apps = preferences.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@",
+                                                                 "com.apple.settings.apps", ["Apps", "App", "应用"])).firstMatch
+            if revealInSettings(apps, preferences: preferences) {
+                apps.tap()
                 let appRow = NSPredicate(format: "identifier == %@ OR label IN %@",
                                          "com.waypoint.maptodo", appNames)
-                for name in ["行迹", "Waypoint"] {
-                    if let value = field.value as? String, value != field.placeholderValue, !value.isEmpty {
-                        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count))
-                    }
-                    field.typeText(name)
-                    let result = preferences.buttons.matching(appRow).firstMatch
-                    if result.waitForExistence(timeout: 8) && result.isHittable {
-                        result.tap()
-                        break
-                    }
-                }
+                let waypoint = preferences.buttons.matching(appRow).firstMatch
+                if revealInSettings(waypoint, preferences: preferences) { waypoint.tap() }
             }
         }
         guard ownAppPage.waitForExistence(timeout: 10) else {
@@ -1270,6 +1259,14 @@ final class WaypointUITests: XCTestCase {
         XCTAssertTrue(app.secureTextFields.matching(identifier: "ai.key").firstMatch.exists)
         XCTAssertTrue(app.secureTextFields.matching(identifier: "ai.key").firstMatch.isHittable)
         capture("AI_SECURE_INPUT_AFTER_RELAUNCH")
+    }
+
+    private func revealInSettings(_ row: XCUIElement, preferences: XCUIApplication) -> Bool {
+        for _ in 0..<10 {
+            if row.exists && row.isHittable { return true }
+            preferences.swipeUp()
+        }
+        return row.exists && row.isHittable
     }
 
     func testNotificationDenialKeepsAppUsable() throws {

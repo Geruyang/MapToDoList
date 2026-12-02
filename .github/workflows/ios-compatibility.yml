@@ -132,7 +132,7 @@ jobs:
           retention-days: 3
 
   legacy-storekit:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 15
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
