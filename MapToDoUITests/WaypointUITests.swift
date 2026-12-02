@@ -336,40 +336,54 @@ final class WaypointUITests: XCTestCase {
 
     func testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection() throws {
         try exerciseLiveNativeMarkedPlace([
-            ("上海雅居乐国际广场", ["雅居乐国际广场", "Agile International Plaza"]),
-            ("Raffles City Shanghai, Huangpu, Shanghai, China", ["来福士广场", "Raffles City"])
+            (["上海雅居乐国际广场"], ["雅居乐国际广场", "Agile International Plaza"]),
+            (["Raffles City Shanghai, Huangpu, Shanghai, China"], ["来福士广场", "Raffles City"])
         ], category: "SHANGHAI_COMMERCIAL_PLAZA")
     }
 
     func testLiveNativeShanghaiPublicParkMarkedPlaceSelection() throws {
         try exerciseLiveNativeMarkedPlace([
-            ("上海人民公园", ["人民公园", "People's Park", "People’s Park"]),
-            ("Fuxing Park, Huangpu, Shanghai, China", ["复兴公园", "Fuxing Park"])
+            (["上海人民公园", "People's Park Shanghai"], ["人民公园", "People's Park", "People’s Park"]),
+            (["上海复兴公园", "Fuxing Park"], ["复兴公园", "Fuxing Park"]),
+            (["上海静安公园", "Jing'an Park"], ["静安公园", "Jing'an Park", "Jing’an Park"]),
+            (["上海世纪公园", "Century Park Shanghai"], ["世纪公园", "Century Park"])
         ], category: "SHANGHAI_PUBLIC_PARK")
     }
 
     func testLiveNativeShanghaiPublicOfficeLandmarkSelection() throws {
         try exerciseLiveNativeMarkedPlace([
-            ("上海中财中心大厦", ["中财中心大厦", "Zhongcai Center"]),
-            ("Shanghai Tower, Pudong, Shanghai, China", ["上海中心大厦", "Shanghai Tower"])
+            (["上海中财中心大厦"], ["中财中心大厦", "Zhongcai Center"]),
+            (["上海中心大厦", "Shanghai Tower"], ["上海中心大厦", "Shanghai Tower"]),
+            (["上海环球金融中心", "Shanghai World Financial Center"], ["上海环球金融中心", "Shanghai World Financial Center"]),
+            (["上海金茂大厦", "Jin Mao Tower"], ["金茂大厦", "Jin Mao Tower"])
         ], category: "SHANGHAI_PUBLIC_OFFICE_LANDMARK")
     }
 
-    private func exerciseLiveNativeMarkedPlace(_ landmarks: [(query: String, names: [String])], category: String) throws {
+    private func exerciseLiveNativeMarkedPlace(_ landmarks: [(queries: [String], names: [String])], category: String) throws {
         // Prefer the original location. Regional MapKit catalogs can also
         // provide a different public landmark of the same type in Shanghai.
         launch(reset: true, language: "zh-Hans", additionalLaunchArguments: ["--map-selection-diagnostics"])
         let results = app.buttons.matching(identifier: "search.result")
+        let unavailable = app.staticTexts.matching(NSPredicate(format: "label IN %@", [
+            "没有找到地点，请尝试更具体的名称", "搜索暂不可用，请重试或点击地图选点"
+        ])).firstMatch
+        let attempts = landmarks.flatMap { landmark in
+            landmark.queries.map { (query: $0, names: landmark.names) }
+        }
         var selected: (element: XCUIElement, names: [String])?
-        for (index, landmark) in landmarks.enumerated() {
+        for (index, attempt) in attempts.enumerated() {
             if index > 0 { tap("map.search.clear") }
-            replaceText("map.search", with: landmark.query + "\n")
-            let appropriateName = NSCompoundPredicate(orPredicateWithSubpredicates: landmark.names.map {
+            replaceText("map.search", with: attempt.query + "\n")
+            let appropriateName = NSCompoundPredicate(orPredicateWithSubpredicates: attempt.names.map {
                 NSPredicate(format: "label CONTAINS[c] %@", $0)
             })
             let result = results.matching(appropriateName).firstMatch
-            if result.waitForExistence(timeout: 30), result.isHittable {
-                selected = (result, landmark.names)
+            let searchFinished = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                results.firstMatch.exists || unavailable.exists
+            }, object: app)
+            if XCTWaiter.wait(for: [searchFinished], timeout: 30) == .completed,
+               result.exists && result.isHittable {
+                selected = (result, attempt.names)
                 break
             }
             attachMapHierarchy("\(category)_QUERY_\(index + 1)_UNAVAILABLE")
