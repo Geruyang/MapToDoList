@@ -990,6 +990,29 @@ final class WaypointUITests: XCTestCase {
         XCTAssertTrue(preferences.wait(for: .runningForeground, timeout: 10))
         let appNames = ["行迹", "Waypoint", "MapToDo"]
         let ownAppPage = preferences.navigationBars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@", appNames, appNames)).firstMatch
+        // Some simulator runtimes open the Settings home screen for an app link.
+        // Find the exact app there before entering or changing its permissions.
+        if !ownAppPage.exists {
+            let settingsSearch = preferences.buttons.matching(identifier: "com.apple.settings.search").firstMatch
+            if settingsSearch.exists && settingsSearch.isHittable { settingsSearch.tap() }
+            let field = preferences.searchFields.firstMatch
+            if field.waitForExistence(timeout: 10), field.isHittable {
+                field.tap()
+                let appRow = NSPredicate(format: "identifier == %@ OR label IN %@",
+                                         "com.waypoint.maptodo", appNames)
+                for name in ["行迹", "Waypoint"] {
+                    if let value = field.value as? String, value != field.placeholderValue, !value.isEmpty {
+                        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count))
+                    }
+                    field.typeText(name)
+                    let result = preferences.buttons.matching(appRow).firstMatch
+                    if result.waitForExistence(timeout: 8) && result.isHittable {
+                        result.tap()
+                        break
+                    }
+                }
+            }
+        }
         guard ownAppPage.waitForExistence(timeout: 10) else {
             XCTFail("System settings does not identify the expected Waypoint app; no other setting was touched.")
             return
