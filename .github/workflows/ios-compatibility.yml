@@ -1,0 +1,57 @@
+name: iOS 27 compatibility
+
+on:
+  push:
+    branches: [codex/ios27-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Confirm SDK and choose iPhone
+        run: |
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
+          simulator=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, group in devices.items()
+                     if runtime.endswith("iOS-27-2") for d in group
+                     if d["name"].startswith("iPhone")))
+          ')
+          echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
+      - name: Build and archive without signing credentials
+        run: |
+          xcodebuild archive -project MapToDo.xcodeproj -scheme MapToDo \
+            -configuration Release -destination 'generic/platform=iOS' -jobs 1 \
+            -archivePath "$RUNNER_TEMP/Waypoint.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          app="$RUNNER_TEMP/Waypoint.xcarchive/Products/Applications/MapToDo.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$app/Info.plist")" = iphoneos27.2
+          test "$(/usr/libexec/PlistBuddy -c 'Print :UILaunchScreen:UIColorName' "$app/Info.plist")" = WaypointCanvas
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/Waypoint-unsigned.tar.gz" Waypoint.xcarchive
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: waypoint-ios27-unsigned
+          path: ${{ runner.temp }}/Waypoint-unsigned.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+      - name: Test iOS 27.2 launch, free access, map and task persistence
+        run: |
+          xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+            -only-testing:MapToDoTests \
+            -skip-testing:MapToDoTests/StoreKitLifecycleTests \
+            -only-testing:MapToDoUITests/WaypointUITests/testFirstLaunchShowsNavigationWithoutRequestingNotificationPermission \
+            -only-testing:MapToDoUITests/WaypointUITests/testFreeAccessExplainsProviderFeesAndPreviousSubscriptions \
+            -only-testing:MapToDoUITests/WaypointUITests/testMapPointOpensEditorAndPersistsChosenLocation \
+            -only-testing:MapToDoUITests/WaypointUITests/testFreeCreateEditPersistAndDeleteWithoutDemoAccess

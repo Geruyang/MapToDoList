@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum Theme {
-    static let canvas = adaptive(0xF5F3EC, 0x101D18)
+    static let canvas = Color("WaypointCanvas")
     static let surface = adaptive(0xFFFEFA, 0x192C24)
     static let ink = adaptive(0x173B32, 0xF2F5EC)
     static let secondary = adaptive(0x56665F, 0xB4C2B7)
