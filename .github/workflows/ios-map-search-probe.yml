@@ -1,4 +1,4 @@
-name: iOS 27.2 MapKit park diagnostic
+name: Isolated StoreKit simulator verification
 
 on:
   push:
@@ -8,33 +8,52 @@ permissions:
   contents: read
 
 jobs:
-  map-search-probe:
-    runs-on: xcode-27
-    timeout-minutes: 45
+  legacy-storekit:
+    runs-on: macos-15
+    timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check the public park marker on an ARM simulator
+      - name: Verify historical local StoreKit transactions on iOS 26.2
         run: |
-          test "$(uname -m)" = arm64
-          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
-          simulator=$(xcrun simctl create "Waypoint MapKit park" \
-            com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
-            com.apple.CoreSimulator.SimRuntime.iOS-27-2)
-          xcrun simctl bootstatus "$simulator" -b
-          xcrun simctl location "$simulator" set 31.2304,121.4737
-          xcodebuild test -project MapToDo.xcodeproj -scheme MapToDo \
-            -destination "platform=iOS Simulator,id=$simulator" -jobs 1 \
-            -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 360 \
-            -maximum-test-execution-time-allowance 480 \
-            -resultBundlePath "$RUNNER_TEMP/park-diagnostic.xcresult" \
-            -only-testing:MapToDoUITests/WaypointUITests/testLiveNativePublicParkMarkedPlaceSelection \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          # Newer simulator runtimes have stalled initializing this local purchase suite.
+          xcodebuild -version
+          common=(-project MapToDo.xcodeproj -scheme MapToDo
+            -derivedDataPath "$RUNNER_TEMP/legacy-storekit-build"
+            -jobs 1 -parallel-testing-enabled NO
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
+          create_simulator() {
+            xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
+              com.apple.CoreSimulator.SimRuntime.iOS-26-2
+          }
+          suite=MapToDoTests/StoreKitLifecycleTests
+          decline_retry="$suite/testDeclinedAskToBuyCanExplicitlyRetryWithoutGrantingAccess"
+
+          # Isolate the decline-and-retry case from the other tests' StoreKit processes.
+          retry_simulator=$(create_simulator "Waypoint StoreKit decline and retry")
+          retry_destination="platform=iOS Simulator,id=$retry_simulator"
+          xcrun simctl bootstatus "$retry_simulator" -b
+          xcodebuild build-for-testing "${common[@]}" -destination "$retry_destination"
+          xcodebuild test-without-building "${common[@]}" -destination "$retry_destination" \
+            -resultBundlePath "$RUNNER_TEMP/legacy-storekit-retry.xcresult" "-only-testing:$decline_retry"
+          xcrun simctl shutdown "$retry_simulator" || true
+
+          suite_simulator=$(create_simulator "Waypoint StoreKit lifecycle")
+          xcrun simctl bootstatus "$suite_simulator" -b
+          xcodebuild test-without-building "${common[@]}" \
+            -destination "platform=iOS Simulator,id=$suite_simulator" \
+            -resultBundlePath "$RUNNER_TEMP/legacy-storekit-lifecycle.xcresult" \
+            "-only-testing:$suite" "-skip-testing:$decline_retry"
+
+          set -o pipefail
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit-retry.xcresult" |
+            tee /dev/stderr | jq -e '.passedTests == 1 and .failedTests == 0 and .skippedTests == 0' >/dev/null
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit-lifecycle.xcresult" |
+            tee /dev/stderr | jq -e '.passedTests == 5 and .failedTests == 0 and .skippedTests == 0' >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios27-park-diagnostic-results
-          path: ${{ runner.temp }}/park-diagnostic.xcresult
+          name: simulator-results-legacy-storekit
+          path: ${{ runner.temp }}/legacy-storekit-*.xcresult
           retention-days: 3
