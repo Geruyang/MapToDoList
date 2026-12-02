@@ -1300,9 +1300,17 @@ final class WaypointUITests: XCTestCase {
                            "Cancelling confirmation must not delete the saved key.")
             XCTAssertEqual(element("ai.key.saved").label, "此设备已保存 API Key")
             tap("ai.key.delete")
-            XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5))
+            let confirmReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                confirmDelete.exists && confirmDelete.isEnabled && confirmDelete.isHittable
+            }, object: confirmDelete)
+            XCTAssertEqual(XCTWaiter.wait(for: [confirmReady], timeout: 10), .completed,
+                           "The deletion confirmation must be tappable for \(provider).")
             confirmDelete.tap()
-            XCTAssertEqual(element("ai.status").label, "此服务密钥已删除。")
+            XCTAssertTrue(waitUntilAbsent(confirmDelete), "The confirmed deletion dialog did not close.")
+            let deletedStatus = app.staticTexts.matching(identifier: "ai.status")
+                .matching(NSPredicate(format: "label == %@", "此服务密钥已删除。")).firstMatch
+            XCTAssertTrue(deletedStatus.waitForExistence(timeout: 10),
+                          "Expected a deletion success message for \(provider). Actual: \(element("ai.status").label)")
             XCTAssertEqual(element("ai.key.saved").label, "此设备尚未保存 API Key")
             XCTAssertFalse(element("ai.key.delete").isEnabled, "Deleting an absent provider key must be disabled.")
             XCTAssertTrue(scrollToElement("ai.provider", upward: false), "Provider picker is not reachable after deleting \(provider).")
