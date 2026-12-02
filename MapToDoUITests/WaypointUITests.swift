@@ -583,7 +583,8 @@ final class WaypointUITests: XCTestCase {
         hierarchy.lifetime = .keepAlways
         add(hierarchy)
         capture("MAP_SELECTION_PRE_ASSERT")
-        XCTAssertTrue(element("map.selection.pin").exists, "Selected location must have a distinct map marker.")
+        XCTAssertTrue(element("map.selection.pin").waitForExistence(timeout: 15),
+                      "Selected location must have a distinct map marker after the camera settles.")
         XCTAssertFalse(element("task.title").exists, "Selecting a point must not open the editor before confirmation.")
         XCTAssertTrue(element("map.selection.confirm").isHittable)
         XCTAssertTrue(element("map.selection.cancel").isHittable)
