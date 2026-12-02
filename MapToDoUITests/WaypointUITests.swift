@@ -342,15 +342,12 @@ final class WaypointUITests: XCTestCase {
     }
 
     func testLiveNativeShanghaiPublicParkMarkedPlaceSelection() throws {
-        let peoplesPark = ["人民公园", "People's Park", "People’s Park"]
         try exerciseLiveNativeMarkedPlace([
-            (["上海人民公园", "People's Park Shanghai"], peoplesPark),
-            (["上海复兴公园", "Fuxing Park"], ["复兴公园", "Fuxing Park"]),
-            (["上海静安公园", "Jing'an Park"], ["静安公园", "Jing'an Park", "Jing’an Park"]),
-            (["上海世纪公园", "Century Park Shanghai"], ["世纪公园", "Century Park"])
-        ], category: "SHANGHAI_PUBLIC_PARK", nearbyAnchor: (
-            query: "上海人民广场", names: ["人民广场", "People's Square", "People’s Square"], targetNames: peoplesPark
-        ))
+            (["上海人民公园"], ["人民公园", "People's Park", "People’s Park"]),
+            (["上海共青森林公园"], ["共青森林公园", "Gongqing Forest Park", "Shanghai Gongqing Forest Park"]),
+            (["上海植物园"], ["上海植物园", "Shanghai Botanical Garden"]),
+            (["上海复兴公园"], ["复兴公园", "Fuxing Park"])
+        ], category: "SHANGHAI_PUBLIC_PARK")
     }
 
     func testLiveNativeShanghaiPublicOfficeLandmarkSelection() throws {
@@ -362,10 +359,7 @@ final class WaypointUITests: XCTestCase {
         ], category: "SHANGHAI_PUBLIC_OFFICE_LANDMARK")
     }
 
-    private func exerciseLiveNativeMarkedPlace(
-        _ landmarks: [(queries: [String], names: [String])], category: String,
-        nearbyAnchor: (query: String, names: [String], targetNames: [String])? = nil
-    ) throws {
+    private func exerciseLiveNativeMarkedPlace(_ landmarks: [(queries: [String], names: [String])], category: String) throws {
         // Prefer the original location. Regional MapKit catalogs can also
         // provide a different public landmark of the same type in Shanghai.
         launch(reset: true, language: "zh-Hans", additionalLaunchArguments: ["--map-selection-diagnostics"])
@@ -400,29 +394,18 @@ final class WaypointUITests: XCTestCase {
             return nativePlace(matching: name)
         }
         func revealNativePlace(matching name: NSPredicate) -> XCUIElement? {
-            if let visible = waitForNativePlace(matching: name, timeout: 10) { return visible }
-            // MapKit changes its visible points of interest as the map zooms.
-            // Make room for the gesture by collapsing the tasks panel first.
+            if let visible = waitForNativePlace(matching: name, timeout: 6) { return visible }
+            // Give MapKit a wider viewport to show labels for larger places.
             let collapseTasks = element("map.card.toggle")
             if collapseTasks.exists && collapseTasks.isHittable && collapseTasks.label == "隐藏今日事项" {
                 collapseTasks.tap()
                 if let visible = waitForNativePlace(matching: name, timeout: 5) { return visible }
             }
-            for scale in [1.6, 1.5, 0.36] {
-                surface.pinch(withScale: scale, velocity: scale > 1 ? 1 : -1)
-                if let visible = waitForNativePlace(matching: name, timeout: 8) { return visible }
-                attachMapHierarchy("\(category)_ZOOM_\(scale)")
-            }
-            return nil
+            surface.pinch(withScale: 0.62, velocity: -1)
+            return waitForNativePlace(matching: name, timeout: 8)
         }
-        var attempts = landmarks.flatMap { landmark in
-            landmark.queries.map { (query: $0, searchNames: landmark.names, targetNames: landmark.names) }
-        }
-        if let nearbyAnchor {
-            // Center on the adjoining public square if regional search cannot
-            // resolve the park. The marker and final selection must be the park.
-            attempts.insert((nearbyAnchor.query, nearbyAnchor.names, nearbyAnchor.targetNames),
-                            at: landmarks[0].queries.count)
+        let attempts = landmarks.flatMap { landmark in
+            landmark.queries.map { (query: $0, names: landmark.names) }
         }
         var selected: (element: XCUIElement, name: NSPredicate)?
         for (index, attempt) in attempts.enumerated() {
@@ -431,8 +414,8 @@ final class WaypointUITests: XCTestCase {
             let searchFinished = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 results.firstMatch.exists || unavailable.exists
             }, object: app)
-            let searchName = namePredicate(attempt.searchNames)
-            guard XCTWaiter.wait(for: [searchFinished], timeout: 30) == .completed,
+            let searchName = namePredicate(attempt.names)
+            guard XCTWaiter.wait(for: [searchFinished], timeout: 15) == .completed,
                   let result = results.matching(searchName).allElementsBoundByIndex.first(where: { $0.isHittable }) else {
                 attachMapHierarchy("\(category)_QUERY_\(index + 1)_UNAVAILABLE")
                 continue
@@ -444,9 +427,8 @@ final class WaypointUITests: XCTestCase {
             tap("map.selection.cancel")
             XCTAssertTrue(waitUntilAbsent(element("map.selection.card")))
             XCTAssertFalse(element("search.result").exists)
-            let targetName = namePredicate(attempt.targetNames)
-            if let native = revealNativePlace(matching: targetName) {
-                selected = (native, targetName)
+            if let native = revealNativePlace(matching: searchName) {
+                selected = (native, searchName)
                 break
             }
             attachMapHierarchy("\(category)_QUERY_\(index + 1)_FEATURE_NOT_VISIBLE")
