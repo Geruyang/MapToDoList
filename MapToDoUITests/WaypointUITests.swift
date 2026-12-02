@@ -335,44 +335,59 @@ final class WaypointUITests: XCTestCase {
     }
 
     func testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection() throws {
-        try exerciseLiveNativeMarkedPlace(query: "上海雅居乐国际广场",
-                                          expectedName: "雅居乐国际广场", category: "SHANGHAI_COMMERCIAL_PLAZA")
+        try exerciseLiveNativeMarkedPlace([
+            ("上海雅居乐国际广场", ["雅居乐国际广场", "Agile International Plaza"]),
+            ("Raffles City Shanghai, Huangpu, Shanghai, China", ["来福士广场", "Raffles City"])
+        ], category: "SHANGHAI_COMMERCIAL_PLAZA")
     }
 
     func testLiveNativeShanghaiPublicParkMarkedPlaceSelection() throws {
-        try exerciseLiveNativeMarkedPlace(query: "上海人民公园",
-                                          expectedName: "人民公园", category: "SHANGHAI_PUBLIC_PARK")
+        try exerciseLiveNativeMarkedPlace([
+            ("上海人民公园", ["人民公园", "People's Park", "People’s Park"]),
+            ("Fuxing Park, Huangpu, Shanghai, China", ["复兴公园", "Fuxing Park"])
+        ], category: "SHANGHAI_PUBLIC_PARK")
     }
 
     func testLiveNativeShanghaiPublicOfficeLandmarkSelection() throws {
-        try exerciseLiveNativeMarkedPlace(query: "上海中财中心大厦",
-                                          expectedName: "中财中心大厦", category: "SHANGHAI_PUBLIC_OFFICE_LANDMARK")
+        try exerciseLiveNativeMarkedPlace([
+            ("上海中财中心大厦", ["中财中心大厦", "Zhongcai Center"]),
+            ("Shanghai Tower, Pudong, Shanghai, China", ["上海中心大厦", "Shanghai Tower"])
+        ], category: "SHANGHAI_PUBLIC_OFFICE_LANDMARK")
     }
 
-    private func exerciseLiveNativeMarkedPlace(query: String, expectedName: String, category: String) throws {
-        // These labels were observed in R42's actual public Shanghai native
-        // MapKit AX tree. A translated/business-name match alone is not enough:
-        // both search and native selection must also be geographically Shanghai.
+    private func exerciseLiveNativeMarkedPlace(_ landmarks: [(query: String, names: [String])], category: String) throws {
+        // Prefer the original location. Regional MapKit catalogs can also
+        // provide a different public landmark of the same type in Shanghai.
         launch(reset: true, language: "zh-Hans", additionalLaunchArguments: ["--map-selection-diagnostics"])
-        replaceText("map.search", with: query + "\n")
         let results = app.buttons.matching(identifier: "search.result")
-        guard results.firstMatch.waitForExistence(timeout: 30) else {
-            attachMapHierarchy("\(category)_LIVE_SEARCH_UNAVAILABLE")
-            XCTFail("\(category): no real public Shanghai search result; native selection remains unverified.")
+        var selected: (element: XCUIElement, names: [String])?
+        for (index, landmark) in landmarks.enumerated() {
+            if index > 0 { tap("map.search.clear") }
+            replaceText("map.search", with: landmark.query + "\n")
+            let appropriateName = NSCompoundPredicate(orPredicateWithSubpredicates: landmark.names.map {
+                NSPredicate(format: "label CONTAINS[c] %@", $0)
+            })
+            let result = results.matching(appropriateName).firstMatch
+            if result.waitForExistence(timeout: 30), result.isHittable {
+                selected = (result, landmark.names)
+                break
+            }
+            attachMapHierarchy("\(category)_QUERY_\(index + 1)_UNAVAILABLE")
+        }
+        guard let selected else {
+            XCTFail("\(category): real MapKit search did not return a supported public landmark in Shanghai.")
             return
         }
-        guard let result = results.allElementsBoundByIndex.first(where: {
-            $0.label.localizedCaseInsensitiveContains(expectedName) && $0.isHittable
-        }) else {
-            attachMapHierarchy("\(category)_EXPECTED_PUBLIC_RESULT_UNAVAILABLE")
-            XCTFail("\(category): no matching public Shanghai landmark; no fake registry fixture is substituted.")
-            return
+        func matchesSelectedLandmark(_ name: String) -> Bool {
+            selected.names.contains { name.localizedCaseInsensitiveContains($0) }
         }
-        result.tap()
+        let nativeNames = NSCompoundPredicate(orPredicateWithSubpredicates: selected.names.map {
+            NSPredicate(format: "label CONTAINS[c] %@", $0)
+        })
+        selected.element.tap()
         let searchCoordinates = try assertMapSelectionBeforeEditing()
         try assertPublicShanghaiCoordinates(searchCoordinates)
-        XCTAssertTrue((element("map.selection.locationName").value as? String ?? "")
-            .localizedCaseInsensitiveContains(expectedName))
+        XCTAssertTrue(matchesSelectedLandmark(element("map.selection.locationName").value as? String ?? ""))
         tap("map.selection.cancel")
         XCTAssertTrue(waitUntilAbsent(element("map.selection.card")))
         XCTAssertFalse(element("search.result").exists)
@@ -381,7 +396,7 @@ final class WaypointUITests: XCTestCase {
             let frame = surface.frame
             return surface.descendants(matching: .any)
                 .matching(identifier: "VKPointFeature")
-                .matching(NSPredicate(format: "label CONTAINS[c] %@", expectedName))
+                .matching(nativeNames)
                 .allElementsBoundByIndex.first { candidate in
                     !candidate.identifier.hasPrefix("map.") && candidate.identifier != "search.result" &&
                     candidate.isHittable && candidate.frame.width > 0 && candidate.frame.height > 0 &&
@@ -406,8 +421,8 @@ final class WaypointUITests: XCTestCase {
         let coordinates = try assertMapSelectionBeforeEditing()
         try assertPublicShanghaiCoordinates(coordinates)
         let selectedName = try XCTUnwrap(element("map.selection.locationName").value as? String)
-        XCTAssertTrue(clickedLabel.localizedCaseInsensitiveContains(expectedName))
-        XCTAssertTrue(selectedName.localizedCaseInsensitiveContains(expectedName),
+        XCTAssertTrue(matchesSelectedLandmark(clickedLabel))
+        XCTAssertTrue(matchesSelectedLandmark(selectedName),
                       "A native marked-place tap must select the clicked public landmark.")
         capture("\(category)_NATIVE_SELECTION_BEFORE_CONFIRM")
         // Native selection must survive both the 500ms generic arbitration
