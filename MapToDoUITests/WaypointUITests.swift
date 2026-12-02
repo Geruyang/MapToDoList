@@ -417,10 +417,28 @@ final class WaypointUITests: XCTestCase {
                     candidate.frame != frame && frame.contains(CGPoint(x: candidate.frame.midX, y: candidate.frame.midY))
                 }
         }
-        let available = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in nativePlace() != nil }, object: surface)
-        let waitResult = XCTWaiter.wait(for: [available], timeout: 15)
+        func waitForNativePlace(timeout: TimeInterval) -> XCUIElement? {
+            let available = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in nativePlace() != nil }, object: surface)
+            guard XCTWaiter.wait(for: [available], timeout: timeout) == .completed else { return nil }
+            return nativePlace()
+        }
+        var native = waitForNativePlace(timeout: 15)
+        if native == nil {
+            // MapKit changes its visible points of interest as the map zooms.
+            // Make room for the gesture by collapsing the tasks panel first.
+            let collapseTasks = element("map.card.toggle")
+            if collapseTasks.exists && collapseTasks.isHittable && collapseTasks.label == "隐藏今日事项" {
+                collapseTasks.tap()
+                native = waitForNativePlace(timeout: 5)
+            }
+            for scale in [1.6, 1.5, 0.36] where native == nil {
+                surface.pinch(withScale: scale, velocity: scale > 1 ? 1 : -1)
+                native = waitForNativePlace(timeout: 8)
+                attachMapHierarchy("\(category)_ZOOM_\(scale)")
+            }
+        }
         attachMapHierarchy("\(category)_BEFORE_NATIVE_FEATURE_TAP")
-        guard waitResult == .completed, let native = nativePlace() else {
+        guard let native else {
             XCTFail("\(category): actual public Shanghai VKPointFeature is not hittable; no substitute coordinate tap was performed.")
             return
         }
