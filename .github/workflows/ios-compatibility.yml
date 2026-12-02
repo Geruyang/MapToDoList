@@ -116,9 +116,11 @@ jobs:
       - name: Summarize results
         if: always()
         run: |
+          set -o pipefail
           find "$RUNNER_TEMP" -maxdepth 1 -name '*.xcresult' -print0 |
             while IFS= read -r -d '' result; do
-              xcrun xcresulttool get test-results summary --path "$result" || true
+              xcrun xcresulttool get test-results summary --path "$result" |
+                tee /dev/stderr | jq -e '.skippedTests == 0' >/dev/null
             done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -148,6 +150,9 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/legacy-storekit.xcresult" \
             -only-testing:MapToDoTests/StoreKitLifecycleTests \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          set -o pipefail
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/legacy-storekit.xcresult" |
+            tee /dev/stderr | jq -e '.skippedTests == 0' >/dev/null
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
