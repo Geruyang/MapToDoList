@@ -56,14 +56,8 @@ jobs:
         run: |
           common=(-project MapToDo.xcodeproj -scheme MapToDo
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID"
-            -jobs 1 -parallel-testing-enabled NO)
-          # Local StoreKit and the system notification prompt need an app identity.
-          # Simulator ad-hoc signing uses the project's entitlements without a private key.
-          if [[ "$SUITE" == unit || "$SUITE" == notifications ]]; then
-            common+=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
-          else
-            common+=(CODE_SIGNING_ALLOWED=NO)
-          fi
+            -jobs 1 -parallel-testing-enabled NO
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
           if [[ "$SUITE" == unit ]]; then
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
               -only-testing:MapToDoTests \
