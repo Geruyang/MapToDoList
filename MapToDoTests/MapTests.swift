@@ -16,8 +16,18 @@ final class MapTests: XCTestCase {
             ("上海人民公园", ["人民公园", "People's Park", "People’s Park"]),
             ("上海中财中心大厦", ["中财中心大厦", "Zhongcai Center"]),
             ("Raffles City Shanghai, Huangpu, Shanghai, China", ["来福士广场", "Raffles City"]),
-            ("Fuxing Park, Huangpu, Shanghai, China", ["复兴公园", "Fuxing Park"]),
-            ("Shanghai Tower, Pudong, Shanghai, China", ["上海中心大厦", "Shanghai Tower"])
+            ("上海复兴公园", ["复兴公园", "Fuxing Park"]),
+            ("Fuxing Park", ["复兴公园", "Fuxing Park"]),
+            ("上海静安公园", ["静安公园", "Jing'an Park", "Jing’an Park"]),
+            ("Jing'an Park", ["静安公园", "Jing'an Park", "Jing’an Park"]),
+            ("上海世纪公园", ["世纪公园", "Century Park"]),
+            ("Century Park Shanghai", ["世纪公园", "Century Park"]),
+            ("上海中心大厦", ["上海中心大厦", "Shanghai Tower"]),
+            ("Shanghai Tower", ["上海中心大厦", "Shanghai Tower"]),
+            ("上海环球金融中心", ["上海环球金融中心", "Shanghai World Financial Center"]),
+            ("Shanghai World Financial Center", ["上海环球金融中心", "Shanghai World Financial Center"]),
+            ("上海金茂大厦", ["金茂大厦", "Jin Mao Tower"]),
+            ("Jin Mao Tower", ["金茂大厦", "Jin Mao Tower"])
         ]
         for (query, aliases) in samples {
             for useViewport in [false, true] {
