@@ -335,17 +335,17 @@ final class WaypointUITests: XCTestCase {
     }
 
     func testLiveNativeShanghaiCommercialPlazaMarkedPlaceSelection() throws {
-        try exerciseLiveNativeMarkedPlace(query: "上海 雅居乐国际广场",
+        try exerciseLiveNativeMarkedPlace(query: "上海雅居乐国际广场",
                                           expectedName: "雅居乐国际广场", category: "SHANGHAI_COMMERCIAL_PLAZA")
     }
 
     func testLiveNativeShanghaiPublicParkMarkedPlaceSelection() throws {
-        try exerciseLiveNativeMarkedPlace(query: "上海 人民公园",
+        try exerciseLiveNativeMarkedPlace(query: "上海人民公园",
                                           expectedName: "人民公园", category: "SHANGHAI_PUBLIC_PARK")
     }
 
     func testLiveNativeShanghaiPublicOfficeLandmarkSelection() throws {
-        try exerciseLiveNativeMarkedPlace(query: "上海 中财中心大厦",
+        try exerciseLiveNativeMarkedPlace(query: "上海中财中心大厦",
                                           expectedName: "中财中心大厦", category: "SHANGHAI_PUBLIC_OFFICE_LANDMARK")
     }
 
@@ -992,10 +992,11 @@ final class WaypointUITests: XCTestCase {
         let ownAppPage = preferences.navigationBars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@", appNames, appNames)).firstMatch
         // Some simulator runtimes open the Settings home screen for an app link.
         // Find the exact app there before entering or changing its permissions.
-        if !ownAppPage.exists {
-            let settingsSearch = preferences.buttons.matching(identifier: "com.apple.settings.search").firstMatch
-            if settingsSearch.exists && settingsSearch.isHittable { settingsSearch.tap() }
+        if !ownAppPage.waitForExistence(timeout: 3) {
+            // Settings also has a Search preferences row. The search field can
+            // sit under the list on newer simulator runtimes.
             let field = preferences.searchFields.firstMatch
+            if !field.exists || !field.isHittable { preferences.swipeDown() }
             if field.waitForExistence(timeout: 10), field.isHittable {
                 field.tap()
                 let appRow = NSPredicate(format: "identifier == %@ OR label IN %@",

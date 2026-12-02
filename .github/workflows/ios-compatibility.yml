@@ -77,12 +77,14 @@ jobs:
               -only-testing:MapToDoUITests/WaypointUITests/testLiveNativeShanghaiPublicOfficeLandmarkSelection
           elif [[ "$SUITE" == notifications ]]; then
             # Denial must start on a fresh simulator. Reauthorization uses that grant state.
+            status=0
             for name in testNotificationDenialKeepsAppUsable \
                         testAuthorizePreviouslyApprovedNotificationSettings \
                         testNormalAppNotificationSettingsDiagnosticWithoutResetOrDemoAccess; do
               xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$name.xcresult" \
-                "-only-testing:MapToDoUITests/WaypointUITests/$name"
+                "-only-testing:MapToDoUITests/WaypointUITests/$name" || status=1
             done
+            exit "$status"
           else
             # Shard all remaining test methods without maintaining a second test list.
             # The notification tests above share one simulator and run in explicit order.
