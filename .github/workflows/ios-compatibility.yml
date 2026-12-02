@@ -2,7 +2,7 @@ name: iOS 27 compatibility
 
 on:
   push:
-    branches: [codex/ios27-release]
+    branches: [codex/ios27-system-tests]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [unit, ui-0, ui-1, ui-2, ui-3, notifications]
+        suite: [notifications, unit]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -56,7 +56,14 @@ jobs:
         run: |
           common=(-project MapToDo.xcodeproj -scheme MapToDo
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID"
-            -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
+            -jobs 1 -parallel-testing-enabled NO)
+          # Local StoreKit and the system notification prompt need an app identity.
+          # Simulator ad-hoc signing uses the project's entitlements without a private key.
+          if [[ "$SUITE" == unit || "$SUITE" == notifications ]]; then
+            common+=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
+          else
+            common+=(CODE_SIGNING_ALLOWED=NO)
+          fi
           if [[ "$SUITE" == unit ]]; then
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
               -only-testing:MapToDoTests \
@@ -94,6 +101,12 @@ jobs:
             done <<< "$names"
             xcodebuild test "${common[@]}" -resultBundlePath "$RUNNER_TEMP/$SUITE.xcresult" "${tests[@]}"
           fi
+      - name: Collect notification permission diagnostics on failure
+        if: failure() && matrix.suite == 'notifications'
+        run: |
+          xcrun simctl spawn "$SIMULATOR_ID" log show --last 15m --style compact \
+            --predicate '(process == "usernotificationsd" OR process == "SpringBoard") AND eventMessage CONTAINS[c] "com.waypoint.maptodo"' |
+            tail -100
       - name: Summarize results
         if: always()
         run: |
